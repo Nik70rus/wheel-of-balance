@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Колесо баланса</title>
+  <meta name="description" content="Wheel of Balance / Өмір теңгерімі дөңгелегі / Колесо баланса">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./"><img src="favicon.svg" alt="" width="28" height="28"><span data-i18n="title">Колесо баланса</span></a>
+    <nav class="langs" aria-label="Language"></nav>
+  </header>
+
+  <main>
+    <!-- Экран 1: вступление -->
+    <section id="screen-intro" class="screen card intro">
+      <canvas id="intro-wheel" width="520" height="520" aria-hidden="true"></canvas>
+      <div>
+        <h1 data-i18n="title"></h1>
+        <p class="lead" data-i18n="tagline"></p>
+        <ul class="points" id="intro-points"></ul>
+        <button class="btn primary" id="btn-start" data-i18n="start"></button>
+      </div>
+    </section>
+
+    <!-- Экран 2: оценки и данные -->
+    <section id="screen-form" class="screen" hidden>
+      <form id="form" novalidate>
+        <div class="card">
+          <h2 data-i18n="stepRate"></h2>
+          <p class="muted" data-i18n="stepRateHint"></p>
+          <div class="form-grid">
+            <div id="sliders"></div>
+            <div class="preview"><canvas id="live-wheel" width="600" height="600"></canvas></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 data-i18n="stepAbout"></h2>
+          <p class="muted" data-i18n="stepAboutHint"></p>
+          <div class="fields">
+            <label><span data-i18n="name"></span><input type="text" name="name" maxlength="100" autocomplete="name"></label>
+            <label><span data-i18n="email"></span><input type="email" name="email" maxlength="150" autocomplete="email"></label>
+            <label class="short"><span data-i18n="age"></span><input type="number" name="age" min="5" max="120" inputmode="numeric"></label>
+          </div>
+          <input type="text" name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+          <label class="consent">
+            <input type="checkbox" name="consent">
+            <span><span data-i18n="consent"></span> <a href="privacy.html" target="_blank" data-i18n="consentLink" data-lang-link></a>.</span>
+          </label>
+          <p class="error" id="form-error" role="alert" hidden></p>
+          <button class="btn primary" type="submit" data-i18n="submit"></button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Экран 3: результат -->
+    <section id="screen-result" class="screen" hidden>
+      <div class="card result">
+        <h2 data-i18n="resultTitle"></h2>
+        <p class="status" id="save-status" aria-live="polite"></p>
+        <div class="result-grid">
+          <canvas id="result-wheel" width="700" height="700"></canvas>
+          <div>
+            <div class="avg"><span data-i18n="average"></span><strong id="avg-value"></strong></div>
+            <h3 data-i18n="scores"></h3>
+            <ul class="score-list" id="score-list"></ul>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <h2 id="tips-title"></h2>
+        <p class="muted" id="tips-intro"></p>
+        <div id="tips"></div>
+      </div>
+      <div class="actions">
+        <button class="btn primary" id="btn-png" data-i18n="downloadPng"></button>
+        <button class="btn primary" id="btn-pdf" data-i18n="downloadPdf"></button>
+        <button class="btn" id="btn-retake" data-i18n="retake"></button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span data-i18n="footer"></span> ·
+    <a href="privacy.html" data-i18n="privacy" data-lang-link></a> ·
+    <a href="admin.html" data-i18n="admin"></a>
+  </footer>
+
+  <script src="js/config.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/wheel.js"></script>
+  <script src="js/common.js"></script>
+  <script src="vendor/jspdf.umd.min.js" defer></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

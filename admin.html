@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Админка · Колесо баланса</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar admin-wide">
+    <a class="brand" href="./"><img src="favicon.svg" alt="" width="28" height="28"><span>Колесо баланса · админка</span></a>
+    <div id="who" hidden><span id="who-email" class="muted"></span> <button class="btn small" id="btn-logout">Выйти</button></div>
+  </header>
+
+  <main class="admin-wide">
+    <section id="login" class="card center">
+      <h1>Вход для администраторов</h1>
+      <p class="muted">Войдите через Google-аккаунт, который добавлен в список администраторов.</p>
+      <div id="g-signin"></div>
+      <p class="error" id="login-error" hidden></p>
+    </section>
+
+    <section id="panel" hidden>
+      <div class="card">
+        <div class="toolbar">
+          <label class="field grow">Поиск по имени или email<input type="search" id="f-q" placeholder="Имя или email"></label>
+          <label class="field">Язык
+            <select id="f-lang"><option value="">Все</option><option value="ru">RU</option><option value="kk">KZ</option><option value="en">EN</option></select>
+          </label>
+          <label class="field">С даты<input type="date" id="f-from"></label>
+          <label class="field">По дату<input type="date" id="f-to"></label>
+          <button class="btn" id="btn-reload">Обновить</button>
+          <button class="btn primary" id="btn-csv">Скачать CSV</button>
+        </div>
+        <div class="stats" id="stats"></div>
+        <div class="admin-grid">
+          <div>
+            <h3 id="wheel-title">Среднее по выборке</h3>
+            <canvas id="admin-wheel" width="600" height="600" style="width:100%;aspect-ratio:1"></canvas>
+            <p class="center"><button class="btn small" id="btn-show-avg" hidden>Показать среднее</button>
+              <button class="btn small danger" id="btn-delete" hidden>Удалить эту запись</button></p>
+          </div>
+          <div class="table-wrap" style="max-height:640px">
+            <table>
+              <thead id="thead"></thead>
+              <tbody id="tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Администраторы</h2>
+        <p class="muted">Добавленные здесь адреса смогут входить в админку через «Войти через Google». Владельцы задаются в коде Apps Script и не удаляются.</p>
+        <ul class="admin-list" id="admins"></ul>
+        <form class="row-form" id="add-admin">
+          <input type="email" id="new-admin" placeholder="email@gmail.com" required>
+          <button class="btn primary" type="submit">Добавить</button>
+        </form>
+        <p class="error" id="admin-error" hidden></p>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/config.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/wheel.js"></script>
+  <script src="js/common.js"></script>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>

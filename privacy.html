@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Политика конфиденциальности</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-title-key="privacy">
+  <header class="topbar">
+    <a class="brand" href="./"><img src="favicon.svg" alt="" width="28" height="28"><span data-i18n="title"></span></a>
+    <nav class="langs" aria-label="Language"></nav>
+  </header>
+  <main>
+    <article class="card doc" id="doc"></article>
+  </main>
+  <footer class="footer"><a href="./" data-i18n="title" data-lang-link></a></footer>
+
+  <script src="js/config.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/common.js"></script>
+  <script>
+    // ЧЕРНОВИК. Перед запуском впишите владельца сайта и контакт (OPERATOR, CONTACT)
+    // и проверьте текст с юристом.
+    const OPERATOR = '[Имя / название владельца сайта]';
+    const CONTACT = '[email для обращений]';
+
+    const DOC = {
+      ru: `
+        <h1>Политика конфиденциальности</h1>
+        <p>Настоящая политика описывает, какие данные собирает сайт «Колесо баланса» и как они используются. Оператор данных: ${OPERATOR}.</p>
+        <h2>Какие данные мы собираем</h2>
+        <p>Оценки по 8 сферам жизни, выбранный язык, дата прохождения. По желанию пользователя: имя, адрес электронной почты, возраст.</p>
+        <h2>Зачем</h2>
+        <p>Чтобы сохранить результат прохождения, связаться с вами по поводу результата, если вы указали email, и анализировать обезличенную статистику.</p>
+        <h2>Где хранятся данные</h2>
+        <p>Данные хранятся в Google Таблице оператора (сервис Google LLC). Доступ к ним есть только у администраторов сайта. Данные не продаются и не передаются третьим лицам, кроме случаев, предусмотренных законом.</p>
+        <h2>Срок хранения</h2>
+        <p>Данные хранятся до отзыва согласия или до достижения целей обработки.</p>
+        <h2>Ваши права</h2>
+        <p>Вы можете запросить доступ к своим данным, их изменение или удаление и отозвать согласие, написав на ${CONTACT}. Обработка ведётся в соответствии с Законом Республики Казахстан «О персональных данных и их защите».</p>
+        <h2>Согласие</h2>
+        <p>Отмечая галочку перед отправкой результата, вы даёте согласие на сбор и обработку указанных данных на условиях этой политики.</p>`,
+      en: `
+        <h1>Privacy policy</h1>
+        <p>This policy explains what data the Wheel of Balance website collects and how it is used. Data controller: ${OPERATOR}.</p>
+        <h2>What we collect</h2>
+        <p>Your scores for 8 areas of life, the selected language and the date. Optionally: your name, email address and age.</p>
+        <h2>Why</h2>
+        <p>To store your result, to contact you about your result if you provided an email, and to analyse anonymised statistics.</p>
+        <h2>Where data is stored</h2>
+        <p>Data is stored in the operator's Google Sheet (a Google LLC service). Only site administrators have access. Data is not sold or shared with third parties except where required by law.</p>
+        <h2>Retention</h2>
+        <p>Data is kept until you withdraw consent or the purposes of processing are achieved.</p>
+        <h2>Your rights</h2>
+        <p>You can request access to, correction or deletion of your data and withdraw consent by writing to ${CONTACT}. Processing follows the Law of the Republic of Kazakhstan "On Personal Data and Their Protection".</p>
+        <h2>Consent</h2>
+        <p>By ticking the box before submitting your result, you consent to the collection and processing of this data under this policy.</p>`,
+      kk: `
+        <h1>Құпиялылық саясаты</h1>
+        <p>Бұл саясат «Өмір теңгерімі дөңгелегі» сайты қандай деректерді жинайтынын және оларды қалай пайдаланатынын сипаттайды. Деректер операторы: ${OPERATOR}.</p>
+        <h2>Қандай деректер жиналады</h2>
+        <p>Өмірдің 8 саласы бойынша бағалар, таңдалған тіл және өту күні. Пайдаланушының қалауы бойынша: аты, электрондық пошта мекенжайы, жасы.</p>
+        <h2>Не үшін</h2>
+        <p>Нәтижені сақтау, email көрсетілген болса, нәтиже бойынша сізбен байланысу және иесіздендірілген статистиканы талдау үшін.</p>
+        <h2>Деректер қайда сақталады</h2>
+        <p>Деректер оператордың Google кестесінде (Google LLC қызметі) сақталады. Оларға тек сайт әкімшілерінің қолжетімділігі бар. Деректер сатылмайды және заңда көзделген жағдайлардан басқа үшінші тұлғаларға берілмейді.</p>
+        <h2>Сақтау мерзімі</h2>
+        <p>Деректер келісім кері қайтарылғанға дейін немесе өңдеу мақсаттарына жеткенге дейін сақталады.</p>
+        <h2>Сіздің құқықтарыңыз</h2>
+        <p>${CONTACT} мекенжайына жазып, деректеріңізге қол жеткізуді, оларды өзгертуді немесе жоюды сұрай аласыз және келісіміңізді кері қайтара аласыз. Өңдеу Қазақстан Республикасының «Дербес деректер және оларды қорғау туралы» Заңына сәйкес жүргізіледі.</p>
+        <h2>Келісім</h2>
+        <p>Нәтижені жібермес бұрын белгі қою арқылы сіз осы саясат шарттарында көрсетілген деректерді жинауға және өңдеуге келісім бересіз.</p>`
+    };
+
+    App.onLangChange((lang) => { document.getElementById('doc').innerHTML = DOC[lang]; });
+    App.apply();
+  </script>
+</body>
+</html>
