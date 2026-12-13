@@ -26,13 +26,12 @@ window.I18N = {
     title: 'Колесо баланса',
     tagline: 'Оцените 8 сфер своей жизни и посмотрите, где сейчас больше всего энергии, а где её не хватает.',
     introPoints: [
-      'Займёт 3–5 минут.',
       'Оценивайте честно, как есть сегодня, а не как хотелось бы.',
-      '1 — совсем плохо, 10 — лучше и быть не может.'
+      'В конце вы получите колесо, советы и сможете скачать результат.'
     ],
     start: 'Начать',
     stepRate: 'Оцените каждую сферу',
-    stepRateHint: 'Передвиньте ползунок от 1 до 10.',
+    stepRateHint: 'Передвиньте ползунок: 1 — совсем плохо, 10 — лучше и быть не может.',
     stepAbout: 'О вас',
     stepAboutHint: 'Все поля необязательные. Они помогут, если вы захотите обсудить результат с коучем.',
     name: 'Имя',
@@ -120,13 +119,12 @@ window.I18N = {
     title: 'Wheel of Balance',
     tagline: 'Rate 8 areas of your life and see where you have plenty of energy and where it is missing.',
     introPoints: [
-      'Takes 3–5 minutes.',
       'Be honest: rate how things are today, not how you wish they were.',
-      '1 means very poor, 10 means it could not be better.'
+      'At the end you get your wheel, tips and a downloadable result.'
     ],
     start: 'Start',
     stepRate: 'Rate each area',
-    stepRateHint: 'Move the slider from 1 to 10.',
+    stepRateHint: 'Move the slider: 1 means very poor, 10 means it could not be better.',
     stepAbout: 'About you',
     stepAboutHint: 'All fields are optional. They help if you want to discuss your result with a coach.',
     name: 'Name',
@@ -214,13 +212,12 @@ window.I18N = {
     title: 'Өмір теңгерімі дөңгелегі',
     tagline: 'Өміріңіздің 8 саласын бағалап, қай жерде күш-қуат мол, ал қай жерде жетіспейтінін көріңіз.',
     introPoints: [
-      '3–5 минут алады.',
       'Шынайы бағалаңыз: қалағаныңызды емес, бүгінгі жағдайды белгілеңіз.',
-      '1 — өте нашар, 10 — бұдан артық болуы мүмкін емес.'
+      'Соңында дөңгелек пен кеңестер аласыз, нәтижені жүктеп алуға болады.'
     ],
     start: 'Бастау',
     stepRate: 'Әр саланы бағалаңыз',
-    stepRateHint: 'Жүгірткіні 1-ден 10-ға дейін жылжытыңыз.',
+    stepRateHint: 'Жүгірткіні жылжытыңыз: 1 — өте нашар, 10 — бұдан артық болуы мүмкін емес.',
     stepAbout: 'Өзіңіз туралы',
     stepAboutHint: 'Барлық өрістер міндетті емес. Нәтижені коучпен талқылағыңыз келсе, олар көмектеседі.',
     name: 'Аты',

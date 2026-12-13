@@ -15,30 +15,60 @@
   </header>
 
   <main>
-    <!-- Экран 1: вступление -->
-    <section id="screen-intro" class="screen card intro">
-      <canvas id="intro-wheel" width="520" height="520" aria-hidden="true"></canvas>
-      <div>
-        <h1 data-i18n="title"></h1>
-        <p class="lead" data-i18n="tagline"></p>
-        <ul class="points" id="intro-points"></ul>
-        <button class="btn primary" id="btn-start" data-i18n="start"></button>
+    <!-- Экран 1: вступление и выбор режима -->
+    <section id="screen-intro" class="screen">
+      <div class="card intro">
+        <canvas id="intro-wheel" width="520" height="520" aria-hidden="true"></canvas>
+        <div>
+          <h1 data-i18n="title"></h1>
+          <p class="lead" data-i18n="tagline"></p>
+          <ul class="points" id="intro-points"></ul>
+        </div>
+      </div>
+      <h2 class="section-title" data-i18n="chooseMode"></h2>
+      <div class="modes" id="modes"></div>
+    </section>
+
+    <!-- Экран 2: шкала -->
+    <section id="screen-scale" class="screen" hidden>
+      <div class="progress"><i id="progress-scale"></i></div>
+      <div class="card">
+        <p class="step" id="step-scale"></p>
+        <h2 id="scale-title"></h2>
+        <p class="muted" id="scale-hint"></p>
+        <div class="form-grid">
+          <div id="sliders"></div>
+          <div class="preview"><canvas id="live-wheel" width="600" height="600"></canvas></div>
+        </div>
+        <div class="nav">
+          <button class="btn" type="button" id="scale-back" data-i18n="back"></button>
+          <button class="btn primary" type="button" id="scale-next" data-i18n="next"></button>
+        </div>
       </div>
     </section>
 
-    <!-- Экран 2: оценки и данные -->
-    <section id="screen-form" class="screen" hidden>
+    <!-- Экран 3: тест, одна сфера на шаг -->
+    <section id="screen-test" class="screen" hidden>
+      <div class="progress"><i id="progress-test"></i></div>
+      <div class="card">
+        <p class="step" id="step-test"></p>
+        <h2 id="test-sphere"></h2>
+        <p class="muted"><span data-i18n="testTitle"></span> <span data-i18n="testHint"></span></p>
+        <div id="questions"></div>
+        <p class="error" id="test-error" role="alert" hidden></p>
+        <div class="nav">
+          <button class="btn" type="button" id="test-back" data-i18n="back"></button>
+          <button class="btn primary" type="button" id="test-next" data-i18n="next"></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Экран 4: данные о себе -->
+    <section id="screen-about" class="screen" hidden>
+      <div class="progress"><i id="progress-about"></i></div>
       <form id="form" novalidate>
         <div class="card">
-          <h2 data-i18n="stepRate"></h2>
-          <p class="muted" data-i18n="stepRateHint"></p>
-          <div class="form-grid">
-            <div id="sliders"></div>
-            <div class="preview"><canvas id="live-wheel" width="600" height="600"></canvas></div>
-          </div>
-        </div>
-
-        <div class="card">
+          <p class="step" id="step-about"></p>
           <h2 data-i18n="stepAbout"></h2>
           <p class="muted" data-i18n="stepAboutHint"></p>
           <div class="fields">
@@ -52,24 +82,39 @@
             <span><span data-i18n="consent"></span> <a href="privacy.html" target="_blank" data-i18n="consentLink" data-lang-link></a>.</span>
           </label>
           <p class="error" id="form-error" role="alert" hidden></p>
-          <button class="btn primary" type="submit" data-i18n="submit"></button>
+          <div class="nav">
+            <button class="btn" type="button" id="about-back" data-i18n="back"></button>
+            <button class="btn primary" type="submit" data-i18n="submit"></button>
+          </div>
         </div>
       </form>
     </section>
 
-    <!-- Экран 3: результат -->
+    <!-- Экран 5: результат -->
     <section id="screen-result" class="screen" hidden>
       <div class="card result">
         <h2 data-i18n="resultTitle"></h2>
         <p class="status" id="save-status" aria-live="polite"></p>
         <div class="result-grid">
-          <canvas id="result-wheel" width="700" height="700"></canvas>
           <div>
-            <div class="avg"><span data-i18n="average"></span><strong id="avg-value"></strong></div>
+            <canvas id="result-wheel" width="700" height="700"></canvas>
+            <div class="legend" id="legend" hidden>
+              <span><i class="sw fill"></i><span data-i18n="legendTest"></span></span>
+              <span><i class="sw line"></i><span data-i18n="legendSelf"></span></span>
+            </div>
+          </div>
+          <div>
+            <div id="avgs"></div>
             <h3 data-i18n="scores"></h3>
             <ul class="score-list" id="score-list"></ul>
           </div>
         </div>
+      </div>
+      <div class="card" id="compare-card" hidden>
+        <h2 data-i18n="compareTitle"></h2>
+        <p class="muted" data-i18n="compareIntro"></p>
+        <div class="table-wrap"><table class="compare"><thead id="compare-head"></thead><tbody id="compare-body"></tbody></table></div>
+        <div id="compare-notes"></div>
       </div>
       <div class="card">
         <h2 id="tips-title"></h2>
@@ -92,6 +137,7 @@
 
   <script src="js/config.js"></script>
   <script src="js/i18n.js"></script>
+  <script src="js/questions.js"></script>
   <script src="js/wheel.js"></script>
   <script src="js/common.js"></script>
   <script src="vendor/jspdf.umd.min.js" defer></script>

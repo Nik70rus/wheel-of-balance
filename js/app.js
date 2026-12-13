@@ -1,18 +1,31 @@
-// Логика страницы теста.
+// Логика страницы: выбор режима, шкала, тест, данные о себе, результат.
 (function () {
   const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
-  const scores = {};
-  SPHERES.forEach((k) => { scores[k] = 5; });
-  let result = null; // { scores, average, name, date, lang }
-
+  const GAP = 1.5; // заметная разница между оценкой и тестом
   const $ = (id) => document.getElementById(id);
-  const screens = ['intro', 'form', 'result'];
+  const esc = App.escapeHtml;
+  const fmt = (v) => Wheel.formatNum(v);
+  const round1 = (v) => Math.round(v * 10) / 10;
 
-  function show(name) {
-    screens.forEach((s) => { $('screen-' + s).hidden = s !== name; });
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-    redraw();
+  const self = {};
+  SPHERES.forEach((k) => { self[k] = 5; });
+  const answers = {};
+  let mode = null;
+  let steps = [];
+  let pos = 0;
+  let result = null;
+  let statusState = null;
+
+  function resetAnswers() {
+    SPHERES.forEach((k) => { answers[k] = QUESTION_KEYS[k].map(() => null); });
   }
+  resetAnswers();
+
+  const STEPS = {
+    scale: ['scale', 'about'],
+    test: SPHERES.map((k, i) => 't' + i).concat('about'),
+    both: ['scale'].concat(SPHERES.map((k, i) => 't' + i), 'about')
+  };
 
   function labels() {
     const out = {};
@@ -20,42 +33,75 @@
     return out;
   }
 
-  // Canvas с учётом плотности пикселей
-  function prepCanvas(canvas) {
-    const rect = canvas.getBoundingClientRect();
-    const size = Math.round(rect.width || canvas.width);
-    const dpr = window.devicePixelRatio || 1;
-    if (canvas.width !== size * dpr) {
-      canvas.width = size * dpr;
-      canvas.height = size * dpr;
+  function stepText() {
+    return App.t('stepOf').replace('{n}', pos + 1).replace('{total}', steps.length);
+  }
+
+  // ---------- Навигация ----------
+  function showScreen(name) {
+    ['intro', 'scale', 'test', 'about', 'result'].forEach((s) => { $('screen-' + s).hidden = s !== name; });
+  }
+
+  function render() {
+    const step = steps[pos];
+    const pct = ((pos + 1) / (steps.length + 1)) * 100 + '%';
+    if (!mode) {
+      showScreen('intro');
+    } else if (result) {
+      showScreen('result');
+    } else if (step === 'scale') {
+      showScreen('scale');
+      $('progress-scale').style.width = pct;
+      $('step-scale').textContent = stepText();
+      $('scale-title').textContent = mode === 'both' ? App.t('scaleTitleBoth') : App.t('stepRate');
+      $('scale-hint').textContent = mode === 'both' ? App.t('scaleHintBoth') : App.t('stepRateHint');
+    } else if (step[0] === 't') {
+      showScreen('test');
+      $('progress-test').style.width = pct;
+      $('step-test').textContent = stepText();
+      renderQuestions(SPHERES[Number(step.slice(1))]);
+    } else {
+      showScreen('about');
+      $('progress-about').style.width = pct;
+      $('step-about').textContent = stepText();
     }
-    const ctx = canvas.getContext('2d');
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, size, size);
-    return { ctx, size };
+    redraw();
   }
 
-  function drawOn(canvas, sc, opts) {
-    if (!canvas || canvas.offsetParent === null) return;
-    const { ctx, size } = prepCanvas(canvas);
-    const radius = size * (opts && opts.noLabels ? 0.46 : 0.28);
-    Wheel.drawWheel(ctx, {
-      cx: size / 2, cy: size / 2, radius,
-      keys: SPHERES, scores: sc,
-      labels: opts && opts.noLabels ? Object.fromEntries(SPHERES.map((k) => [k, ''])) : labels(),
-      colors: SPHERE_COLORS, font: FONT,
-      labelSize: Math.max(11, size * 0.032),
-      showValues: !(opts && opts.noLabels)
-    });
+  function go(delta) {
+    pos += delta;
+    if (pos < 0) { mode = null; pos = 0; }
+    render();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  function redraw() {
-    drawOn($('intro-wheel'), { health: 8, career: 6, finance: 5, family: 9, love: 7, friends: 6, growth: 8, leisure: 4 }, { noLabels: true });
-    drawOn($('live-wheel'), scores);
-    if (result) drawOn($('result-wheel'), result.scores);
+  function startMode(m) {
+    mode = m;
+    steps = STEPS[m];
+    pos = 0;
+    result = null;
+    render();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  // ---------- Ползунки ----------
+  // ---------- Вступление ----------
+  function renderIntro() {
+    $('intro-points').innerHTML = App.t('introPoints').map((p) => `<li>${esc(p)}</li>`).join('');
+    const modes = App.t('modes');
+    $('modes').innerHTML = ['scale', 'test', 'both'].map((m, i) => `
+      <button type="button" class="mode" data-mode="${m}">
+        <span class="mode-num">${i + 1}</span>
+        <strong>${esc(modes[m].title)}</strong>
+        <span>${esc(modes[m].text)}</span>
+        <small>${esc(modes[m].time)}</small>
+      </button>`).join('');
+  }
+  $('modes').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-mode]');
+    if (b) startMode(b.dataset.mode);
+  });
+
+  // ---------- Шкала ----------
   function renderSliders() {
     const box = $('sliders');
     box.innerHTML = '';
@@ -66,44 +112,78 @@
       row.style.setProperty('--c', SPHERE_COLORS[k]);
       row.innerHTML = `
         <div class="slider-head">
-          <label for="s-${k}"><span class="dot"></span>${App.escapeHtml(s.name)}</label>
-          <output id="o-${k}">${scores[k]}</output>
+          <label for="s-${k}"><span class="dot"></span>${esc(s.name)}</label>
+          <output>${self[k]}</output>
         </div>
-        <p class="hint">${App.escapeHtml(s.hint)}</p>
-        <input type="range" id="s-${k}" min="1" max="10" step="1" value="${scores[k]}">`;
+        <p class="hint">${esc(s.hint)}</p>
+        <input type="range" id="s-${k}" min="1" max="10" step="1" value="${self[k]}">`;
       const input = row.querySelector('input');
-      const paint = () => {
-        input.style.setProperty('--p', ((input.value - 1) / 9) * 100 + '%');
-      };
+      const paint = () => input.style.setProperty('--p', ((input.value - 1) / 9) * 100 + '%');
       paint();
       input.addEventListener('input', () => {
-        scores[k] = Number(input.value);
+        self[k] = Number(input.value);
         row.querySelector('output').textContent = input.value;
         paint();
-        drawOn($('live-wheel'), scores);
+        drawOn($('live-wheel'), self);
       });
       box.appendChild(row);
     });
   }
+  $('scale-back').addEventListener('click', () => go(-1));
+  $('scale-next').addEventListener('click', () => go(1));
 
-  function renderIntro() {
-    const ul = $('intro-points');
-    ul.innerHTML = App.t('introPoints').map((p) => `<li>${App.escapeHtml(p)}</li>`).join('');
+  // ---------- Тест ----------
+  function renderQuestions(k) {
+    const sp = App.t('spheres')[k];
+    const qs = App.t('questions')[k];
+    const lk = App.t('likert');
+    $('test-sphere').innerHTML = `<span class="dot" style="--c:${SPHERE_COLORS[k]}"></span> ${esc(sp.name)}`;
+    $('test-error').hidden = true;
+    $('questions').innerHTML = qs.map((q, i) => `
+      <fieldset class="question" style="--c:${SPHERE_COLORS[k]}">
+        <legend>${esc(q)}</legend>
+        <div class="likert">
+          ${lk.map((l, j) => `
+            <label><input type="radio" name="q-${k}-${i}" value="${j + 1}" ${answers[k][i] === j + 1 ? 'checked' : ''}>
+              <span><b>${j + 1}</b><em>${esc(l)}</em></span></label>`).join('')}
+        </div>
+      </fieldset>`).join('');
+    $('questions').onchange = (e) => {
+      const m = /^q-(\w+)-(\d)$/.exec(e.target.name || '');
+      if (m) answers[m[1]][Number(m[2])] = Number(e.target.value);
+    };
   }
 
-  // ---------- Отправка ----------
+  function testScores() {
+    const out = {};
+    SPHERES.forEach((k) => {
+      const vals = answers[k].map((v, i) => (QUESTION_KEYS[k][i] ? 6 - v : v));
+      const avg = vals.reduce((s, v) => s + v, 0) / vals.length;
+      out[k] = round1(1 + ((avg - 1) * 9) / 4);
+    });
+    return out;
+  }
+
+  $('test-back').addEventListener('click', () => go(-1));
+  $('test-next').addEventListener('click', () => {
+    const k = SPHERES[Number(steps[pos].slice(1))];
+    if (answers[k].some((v) => v == null)) {
+      $('test-error').textContent = App.t('answerAll');
+      $('test-error').hidden = false;
+      return;
+    }
+    go(1);
+  });
+
+  // ---------- Данные о себе и отправка ----------
   function showError(msg) {
-    const el = $('form-error');
-    el.textContent = msg;
-    el.hidden = !msg;
+    $('form-error').textContent = msg;
+    $('form-error').hidden = !msg;
   }
+  $('about-back').addEventListener('click', () => go(-1));
 
-  function lowest(sc) {
-    const sorted = SPHERES.slice().sort((a, b) => sc[a] - sc[b]);
-    const max = Math.max(...SPHERES.map((k) => sc[k]));
-    const min = sc[sorted[0]];
-    if (max - min <= 1) return [];
-    return sorted.slice(0, 3);
+  function average(sc) {
+    return round1(SPHERES.reduce((s, k) => s + sc[k], 0) / SPHERES.length);
   }
 
   $('form').addEventListener('submit', (e) => {
@@ -117,160 +197,256 @@
     if (ageRaw && !(Number(ageRaw) >= 5 && Number(ageRaw) <= 120)) return showError(App.t('ageInvalid'));
     if (!f.consent.checked) return showError(App.t('consentRequired'));
 
-    const sc = Object.assign({}, scores);
-    const average = Math.round((SPHERES.reduce((s, k) => s + sc[k], 0) / SPHERES.length) * 10) / 10;
-    result = { scores: sc, average, name, date: new Date(), lang: App.lang };
+    const s = mode === 'test' ? null : Object.assign({}, self);
+    const t = mode === 'scale' ? null : testScores();
+    result = {
+      mode, self: s, test: t,
+      main: t || s,
+      selfAvg: s ? average(s) : null,
+      testAvg: t ? average(t) : null,
+      name, date: new Date(), lang: App.lang
+    };
     renderResult();
-    show('result');
+    render();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
 
     setStatus('saving', '');
     App.api({
-      action: 'submit',
-      lang: App.lang,
-      name, email,
-      age: ageRaw ? Number(ageRaw) : '',
-      scores: sc,
+      action: 'submit', mode, lang: App.lang,
+      name, email, age: ageRaw ? Number(ageRaw) : '',
+      self: s, test: t,
       consent: true,
       website: f.website.value // ловушка для ботов
     }).then(() => setStatus('saved', 'ok')).catch((err) => {
-      console.error(err);
-      setStatus('saveError', 'warn');
+      console.error('Save failed:', err);
+      setStatus('saveError', 'warn', err.message);
     });
   });
 
-  let statusKey = null;
-  function setStatus(key, cls) {
-    statusKey = key;
+  function setStatus(key, cls, detail) {
+    statusState = { key, cls, detail };
     const el = $('save-status');
     el.className = 'status ' + (cls || '');
-    el.textContent = key ? App.t(key) : '';
+    el.innerHTML = esc(App.t(key)) + (detail ? ` <small class="muted">(${esc(detail)})</small>` : '');
   }
 
   // ---------- Результат ----------
+  function lowest(sc) {
+    const sorted = SPHERES.slice().sort((a, b) => sc[a] - sc[b]);
+    const max = Math.max(...SPHERES.map((k) => sc[k]));
+    if (max - sc[sorted[0]] <= 1) return [];
+    return sorted.slice(0, 3);
+  }
+
+  function gaps() {
+    if (!result || !result.self || !result.test) return null;
+    const diff = {};
+    SPHERES.forEach((k) => { diff[k] = round1(result.self[k] - result.test[k]); });
+    const over = SPHERES.filter((k) => diff[k] >= GAP).sort((a, b) => diff[b] - diff[a]);
+    const under = SPHERES.filter((k) => diff[k] <= -GAP).sort((a, b) => diff[a] - diff[b]);
+    return { diff, over, under };
+  }
+
+  function signed(v) {
+    return (v > 0 ? '+' : v < 0 ? '−' : '') + fmt(Math.abs(v));
+  }
+
   function renderResult() {
     if (!result) return;
     const sp = App.t('spheres');
-    $('avg-value').textContent = Wheel.formatNum(result.average);
+    const both = result.mode === 'both';
+    const avgBox = (label, v) => `<div class="avg"><span>${esc(label)}</span><strong>${fmt(v)}</strong></div>`;
+    $('avgs').innerHTML = result.mode === 'scale'
+      ? avgBox(App.t('average'), result.selfAvg)
+      : result.mode === 'test'
+        ? avgBox(App.t('average'), result.testAvg)
+        : avgBox(App.t('averageTest'), result.testAvg) + avgBox(App.t('averageSelf'), result.selfAvg);
+    $('legend').hidden = !both;
     $('score-list').innerHTML = SPHERES.map((k) => `
       <li style="--c:${SPHERE_COLORS[k]}">
-        <span class="dot"></span><span class="nm">${App.escapeHtml(sp[k].name)}</span>
-        <span class="bar"><i style="width:${result.scores[k] * 10}%"></i></span>
-        <b>${result.scores[k]}</b>
+        <span class="dot"></span><span class="nm">${esc(sp[k].name)}</span>
+        <span class="bar"><i style="width:${result.main[k] * 10}%"></i></span>
+        <b>${fmt(result.main[k])}</b>
       </li>`).join('');
 
-    const low = lowest(result.scores);
+    // Сравнение
+    const g = gaps();
+    $('compare-card').hidden = !g;
+    if (g) {
+      $('compare-head').innerHTML = `<tr><th>${esc(App.t('colSphere'))}</th><th class="num">${esc(App.t('colSelf'))}</th><th class="num">${esc(App.t('colTest'))}</th><th class="num">${esc(App.t('colDiff'))}</th></tr>`;
+      $('compare-body').innerHTML = SPHERES.map((k) => {
+        const d = g.diff[k];
+        const cls = d >= GAP ? 'over' : d <= -GAP ? 'under' : '';
+        return `<tr><td><span class="dot" style="--c:${SPHERE_COLORS[k]}"></span> ${esc(sp[k].name)}</td>
+          <td class="num">${fmt(result.self[k])}</td><td class="num">${fmt(result.test[k])}</td>
+          <td class="num ${cls}">${signed(d)}</td></tr>`;
+      }).join('');
+      const note = (title, text, list, cls) => list.length ? `
+        <div class="note ${cls}"><h3>${esc(title)}</h3>
+          <p>${list.map((k) => `<b>${esc(sp[k].name)}</b> (${signed(g.diff[k])})`).join(', ')}</p>
+          <p class="muted">${esc(text)}</p></div>` : '';
+      $('compare-notes').innerHTML = (g.over.length || g.under.length)
+        ? note(App.t('overTitle'), App.t('overText'), g.over, 'over') + note(App.t('underTitle'), App.t('underText'), g.under, 'under')
+        : `<div class="note"><p>${esc(App.t('matchText'))}</p></div>`;
+    }
+
+    // Советы
+    const low = lowest(result.main);
     const tips = App.t('tips');
     if (low.length) {
       $('tips-title').textContent = App.t('tipsTitle');
       $('tips-intro').textContent = App.t('tipsIntro');
       $('tips').innerHTML = low.map((k) => `
         <div class="tip" style="--c:${SPHERE_COLORS[k]}">
-          <h3><span class="dot"></span>${App.escapeHtml(sp[k].name)} · ${result.scores[k]}/10</h3>
-          <ul>${tips[k].map((x) => `<li>${App.escapeHtml(x)}</li>`).join('')}</ul>
+          <h3><span class="dot"></span>${esc(sp[k].name)} · ${fmt(result.main[k])}/10</h3>
+          <ul>${tips[k].map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
         </div>`).join('');
     } else {
       $('tips-title').textContent = App.t('balancedTitle');
       $('tips-intro').textContent = App.t('balancedText');
       $('tips').innerHTML = '';
     }
-    redraw();
+  }
+
+  // ---------- Рисование ----------
+  function prepCanvas(canvas) {
+    const size = Math.round(canvas.getBoundingClientRect().width || canvas.width);
+    const dpr = window.devicePixelRatio || 1;
+    if (canvas.width !== size * dpr) { canvas.width = size * dpr; canvas.height = size * dpr; }
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, size, size);
+    return { ctx, size };
+  }
+
+  function drawOn(canvas, sc, opts) {
+    opts = opts || {};
+    if (!canvas || canvas.offsetParent === null) return;
+    const { ctx, size } = prepCanvas(canvas);
+    Wheel.drawWheel(ctx, {
+      cx: size / 2, cy: size / 2, radius: size * (opts.noLabels ? 0.46 : 0.28),
+      keys: SPHERES, scores: sc,
+      labels: opts.noLabels ? Object.fromEntries(SPHERES.map((k) => [k, ''])) : labels(),
+      colors: SPHERE_COLORS, font: FONT,
+      labelSize: Math.max(11, size * 0.032),
+      showValues: !opts.noLabels,
+      outline: opts.outline
+    });
+  }
+
+  function redraw() {
+    drawOn($('intro-wheel'), { health: 8, career: 6, finance: 5, family: 9, love: 7, friends: 6, growth: 8, leisure: 4 }, { noLabels: true });
+    drawOn($('live-wheel'), self);
+    if (result) drawOn($('result-wheel'), result.main, { outline: result.mode === 'both' ? result.self : null });
   }
 
   // ---------- Картинка и PDF ----------
   function buildReportCanvas() {
     const W = 1240, P = 80;
     const c = document.createElement('canvas');
-    c.width = W; c.height = 1754; // пропорции A4
+    c.width = W; c.height = 3000;
     const ctx = c.getContext('2d');
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, W, c.height);
-    ctx.textBaseline = 'alphabetic';
-    ctx.textAlign = 'left';
+    const sp = App.t('spheres');
+    const both = result.mode === 'both';
+    const maxW = W - P * 2 - 30;
+    const text = (str, x, y, font, color) => { ctx.font = `${font}px ${FONT}`; ctx.fillStyle = color || '#1f2d36'; ctx.fillText(str, x, y); };
 
     let y = P + 20;
-    ctx.fillStyle = '#1f2d36';
-    ctx.font = `700 52px ${FONT}`;
-    ctx.fillText(App.t('resultTitle'), P, y);
-    y += 46;
-    ctx.font = `28px ${FONT}`;
-    ctx.fillStyle = '#5b6b75';
-    const dateStr = result.date.toLocaleDateString(I18N[result.lang].htmlLang === 'kk' ? 'kk-KZ' : I18N[result.lang].htmlLang);
-    ctx.fillText([result.name, dateStr].filter(Boolean).join(' · '), P, y);
-
-    // Колесо
-    const wheelTop = y + 30;
-    const wheelSize = 760;
-    Wheel.drawWheel(ctx, {
-      cx: W / 2, cy: wheelTop + wheelSize / 2, radius: 250,
-      keys: SPHERES, scores: result.scores, labels: labels(),
-      colors: SPHERE_COLORS, font: FONT, labelSize: 26
-    });
-    y = wheelTop + wheelSize + 10;
-
-    // Средний балл и оценки
     ctx.textAlign = 'left';
-    ctx.fillStyle = '#1f2d36';
-    ctx.font = `700 34px ${FONT}`;
-    ctx.fillText(`${App.t('average')}: ${Wheel.formatNum(result.average)} / 10`, P, y);
+    text(App.t('resultTitle'), P, y, '700 52');
+    y += 46;
+    const loc = I18N[result.lang].htmlLang === 'kk' ? 'kk-KZ' : I18N[result.lang].htmlLang;
+    text([App.t('modeNames')[result.mode], result.name, result.date.toLocaleDateString(loc)].filter(Boolean).join(' · '), P, y, '28', '#5b6b75');
+
+    const wheelTop = y + 30;
+    Wheel.drawWheel(ctx, {
+      cx: W / 2, cy: wheelTop + 380, radius: 250,
+      keys: SPHERES, scores: result.main, labels: labels(),
+      colors: SPHERE_COLORS, font: FONT, labelSize: 26,
+      outline: both ? result.self : null
+    });
+    y = wheelTop + 770;
+    ctx.textAlign = 'left';
+
+    if (both) {
+      ctx.fillStyle = '#8a9aa3'; ctx.fillRect(P, y - 22, 30, 22);
+      text(App.t('legendTest'), P + 42, y, '24', '#33434d');
+      ctx.strokeStyle = '#1f2d36'; ctx.lineWidth = 3; ctx.setLineDash([8, 5]);
+      ctx.beginPath(); ctx.moveTo(P + 360, y - 10); ctx.lineTo(P + 400, y - 10); ctx.stroke(); ctx.setLineDash([]);
+      text(App.t('legendSelf'), P + 412, y, '24', '#33434d');
+      y += 56;
+      text(`${App.t('averageTest')}: ${fmt(result.testAvg)} / 10   ·   ${App.t('averageSelf')}: ${fmt(result.selfAvg)} / 10`, P, y, '700 30');
+    } else {
+      text(`${App.t('average')}: ${fmt(result.selfAvg != null ? result.selfAvg : result.testAvg)} / 10`, P, y, '700 34');
+    }
     y += 50;
-    const sp = App.t('spheres');
+
+    const g = gaps();
     const colW = (W - P * 2) / 2;
-    ctx.font = `26px ${FONT}`;
     SPHERES.forEach((k, i) => {
       const x = P + (i % 2) * colW;
       const yy = y + Math.floor(i / 2) * 42;
       ctx.fillStyle = SPHERE_COLORS[k];
       ctx.beginPath(); ctx.arc(x + 10, yy - 9, 9, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#1f2d36';
-      ctx.fillText(`${sp[k].name}: ${result.scores[k]}`, x + 30, yy);
+      const val = both ? `${fmt(result.self[k])} → ${fmt(result.test[k])}` : fmt(result.main[k]);
+      text(`${sp[k].name}: ${val}`, x + 30, yy, '26');
     });
     y += 4 * 42 + 30;
 
-    // Рекомендации
-    const low = lowest(result.scores);
-    ctx.font = `700 32px ${FONT}`;
-    ctx.fillText(low.length ? App.t('tipsTitle') : App.t('balancedTitle'), P, y);
+    if (g) {
+      text(App.t('compareTitle'), P, y, '700 32');
+      y += 42;
+      const lines = [];
+      if (g.over.length) lines.push(`${App.t('overTitle')}: ${g.over.map((k) => `${sp[k].name} (${signed(g.diff[k])})`).join(', ')}.`);
+      if (g.under.length) lines.push(`${App.t('underTitle')}: ${g.under.map((k) => `${sp[k].name} (${signed(g.diff[k])})`).join(', ')}.`);
+      if (!lines.length) lines.push(App.t('matchText'));
+      ctx.font = `24px ${FONT}`;
+      ctx.fillStyle = '#33434d';
+      lines.forEach((l) => {
+        Wheel.wrapLines(ctx, l, maxW).forEach((ln) => { ctx.fillText(ln, P, y); y += 32; });
+        y += 6;
+      });
+      y += 20;
+    }
+
+    const low = lowest(result.main);
+    text(low.length ? App.t('tipsTitle') : App.t('balancedTitle'), P, y, '700 32');
     y += 44;
-    const tips = App.t('tips');
-    const maxW = W - P * 2 - 30;
     if (!low.length) {
       ctx.font = `24px ${FONT}`;
       Wheel.wrapLines(ctx, App.t('balancedText'), maxW).forEach((ln) => { ctx.fillText(ln, P, y); y += 32; });
     }
     low.forEach((k) => {
-      if (y > c.height - 120) return;
-      ctx.font = `700 26px ${FONT}`;
-      ctx.fillStyle = SPHERE_COLORS[k];
-      ctx.fillText(`${sp[k].name} · ${result.scores[k]}/10`, P, y);
+      text(`${sp[k].name} · ${fmt(result.main[k])}/10`, P, y, '700 26', SPHERE_COLORS[k]);
       y += 36;
       ctx.font = `23px ${FONT}`;
       ctx.fillStyle = '#33434d';
-      tips[k].forEach((tip) => {
-        const lines = Wheel.wrapLines(ctx, tip, maxW);
-        lines.forEach((ln, j) => {
-          ctx.fillText((j === 0 ? '• ' : '  ') + ln, P + 10, y);
-          y += 30;
-        });
+      App.t('tips')[k].forEach((tip) => {
+        Wheel.wrapLines(ctx, tip, maxW).forEach((ln, j) => { ctx.fillText((j === 0 ? '• ' : '  ') + ln, P + 10, y); y += 30; });
       });
       y += 14;
     });
 
-    // Подвал
-    ctx.font = `22px ${FONT}`;
-    ctx.fillStyle = '#9aa7af';
-    ctx.textAlign = 'center';
-    ctx.fillText(App.t('footer') + ' · ' + location.host, W / 2, c.height - 40);
-    return c;
+    // Обрезать по содержимому, но не короче пропорций A4
+    const h = Math.max(Math.round(W * 297 / 210), y + 80);
+    const out = document.createElement('canvas');
+    out.width = W; out.height = h;
+    const o = out.getContext('2d');
+    o.fillStyle = '#fff'; o.fillRect(0, 0, W, h);
+    o.drawImage(c, 0, 0);
+    o.font = `22px ${FONT}`; o.fillStyle = '#9aa7af'; o.textAlign = 'center';
+    o.fillText(App.t('footer') + ' · ' + location.host, W / 2, h - 40);
+    return out;
   }
 
   function fileName(ext) {
-    const d = result.date.toISOString().slice(0, 10);
-    return `wheel-of-balance-${d}.${ext}`;
+    return `wheel-of-balance-${result.date.toISOString().slice(0, 10)}.${ext}`;
   }
 
   $('btn-png').addEventListener('click', () => {
-    const c = buildReportCanvas();
-    c.toBlob((blob) => {
+    buildReportCanvas().toBlob((blob) => {
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
       a.download = fileName('png');
@@ -280,25 +456,31 @@
   });
 
   $('btn-pdf').addEventListener('click', () => {
-    if (!window.jspdf) return alert('PDF library is still loading, try again in a second.');
+    if (!window.jspdf) return;
     const c = buildReportCanvas();
     const pdf = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4' });
-    pdf.addImage(c.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 210, 297);
+    const ratio = c.height / c.width;
+    let w = 210, h = 210 * ratio;
+    if (h > 297) { h = 297; w = 297 / ratio; }
+    pdf.addImage(c.toDataURL('image/jpeg', 0.92), 'JPEG', (210 - w) / 2, 0, w, h);
     pdf.save(fileName('pdf'));
   });
 
   $('btn-retake').addEventListener('click', () => {
     result = null;
-    show('form');
+    mode = null;
+    resetAnswers();
+    statusState = null;
+    render();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   });
-  $('btn-start').addEventListener('click', () => show('form'));
 
   App.onLangChange(() => {
-    if (statusKey) $('save-status').textContent = App.t(statusKey);
+    if (statusState) setStatus(statusState.key, statusState.cls, statusState.detail);
     renderIntro();
     renderSliders();
     renderResult();
-    redraw();
+    render();
   });
   window.addEventListener('resize', redraw);
   App.apply();

@@ -15,8 +15,11 @@ const RESULTS_SHEET = 'Results';
 const ADMINS_SHEET = 'Admins';
 const SPHERES = ['health', 'career', 'finance', 'family', 'love', 'friends', 'growth', 'leisure'];
 const SPHERE_TITLES = ['Здоровье', 'Карьера', 'Финансы', 'Семья', 'Любовь', 'Друзья', 'Рост', 'Отдых'];
-const RESULT_HEADERS = ['Дата', 'Язык', 'Имя', 'Email', 'Возраст'].concat(SPHERE_TITLES, ['Средний балл']);
+const RESULT_HEADERS = ['Дата', 'Язык', 'Режим', 'Имя', 'Email', 'Возраст']
+  .concat(SPHERE_TITLES.map(function (t) { return 'Шкала: ' + t; }), ['Шкала: средний'])
+  .concat(SPHERE_TITLES.map(function (t) { return 'Тест: ' + t; }), ['Тест: средний']);
 const LANGS = ['en', 'kk', 'ru'];
+const MODES = { scale: 'Шкала', test: 'Тест', both: 'Шкала + тест' };
 
 function doPost(e) {
   try {
@@ -49,18 +52,21 @@ function submit_(b) {
     age = Math.round(Number(b.age));
     if (!(age >= 5 && age <= 120)) return { ok: false, error: 'bad_age' };
   }
-  const scores = SPHERES.map(function (k) {
-    const v = Math.round(Number(b.scores && b.scores[k]));
-    if (!(v >= 1 && v <= 10)) throw new Error('bad_score_' + k);
-    return v;
-  });
-  const avg = Math.round(scores.reduce(function (s, v) { return s + v; }, 0) / scores.length * 10) / 10;
+  // Старые версии сайта присылали только scores
+  let mode = MODES[b.mode] ? b.mode : 'scale';
+  let self = b.self || null;
+  if (!b.mode && b.scores) self = b.scores;
+  const test = b.test || null;
+  if (mode !== 'test' && !self) return { ok: false, error: 'no_self_scores' };
+  if (mode !== 'scale' && !test) return { ok: false, error: 'no_test_scores' };
+  const selfCols = mode === 'test' ? blank_(SPHERES.length + 1) : scoreCols_(self, true);
+  const testCols = mode === 'scale' ? blank_(SPHERES.length + 1) : scoreCols_(test, false);
 
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
     const sh = sheet_(RESULTS_SHEET, RESULT_HEADERS);
-    sh.appendRow([new Date(), lang, name, email, age].concat(scores, [avg]));
+    sh.appendRow([new Date(), lang, MODES[mode], name, email, age].concat(selfCols, testCols));
   } finally {
     lock.releaseLock();
   }
@@ -95,18 +101,28 @@ function readResults_() {
   const last = sh.getLastRow();
   if (last < 2) return [];
   const values = sh.getRange(2, 1, last - 1, RESULT_HEADERS.length).getValues();
+  const modeByTitle = {};
+  Object.keys(MODES).forEach(function (k) { modeByTitle[MODES[k]] = k; });
+  const n = SPHERES.length;
+  const pick = function (r, from) {
+    if (r[from] === '' || r[from] == null) return null;
+    const sc = {};
+    SPHERES.forEach(function (k, j) { sc[k] = Number(r[from + j]) || 0; });
+    return sc;
+  };
   return values.map(function (r, i) {
-    const scores = {};
-    SPHERES.forEach(function (k, j) { scores[k] = Number(r[5 + j]) || 0; });
     return {
       row: i + 2,
       date: r[0] instanceof Date ? r[0].toISOString() : String(r[0]),
       lang: String(r[1]),
-      name: unclean_(r[2]),
-      email: unclean_(r[3]),
-      age: r[4] === '' ? '' : Number(r[4]),
-      scores: scores,
-      average: Number(r[5 + SPHERES.length]) || 0
+      mode: modeByTitle[r[2]] || 'scale',
+      name: unclean_(r[3]),
+      email: unclean_(r[4]),
+      age: r[5] === '' ? '' : Number(r[5]),
+      self: pick(r, 6),
+      selfAvg: r[6 + n] === '' ? null : Number(r[6 + n]),
+      test: pick(r, 7 + n),
+      testAvg: r[7 + 2 * n] === '' ? null : Number(r[7 + 2 * n])
     };
   });
 }
@@ -186,9 +202,40 @@ function verifyToken_(token) {
 }
 
 // ---------- Вспомогательное ----------
+function scoreCols_(sc, integer) {
+  const vals = SPHERES.map(function (k) {
+    let v = Number(sc && sc[k]);
+    v = integer ? Math.round(v) : Math.round(v * 10) / 10;
+    if (!(v >= 1 && v <= 10)) throw new Error('bad_score_' + k);
+    return v;
+  });
+  const avg = Math.round(vals.reduce(function (s, v) { return s + v; }, 0) / vals.length * 10) / 10;
+  return vals.concat([avg]);
+}
+
+function blank_(n) {
+  const out = [];
+  for (let i = 0; i < n; i++) out.push('');
+  return out;
+}
+
 function sheet_(name, headers) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   let sh = ss.getSheetByName(name);
+  // Если заголовки устарели: пустой лист обновляем, лист с данными переименовываем и создаём новый
+  if (sh && sh.getLastRow() >= 1) {
+    const current = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String);
+    if (current.join('|') !== headers.join('|')) {
+      if (sh.getLastRow() <= 1) {
+        sh.clear();
+        sh.getRange(1, 1, 1, headers.length).setValues([headers]).setFontWeight('bold');
+        sh.setFrozenRows(1);
+      } else {
+        sh.setName(name + ' (старый формат ' + Utilities.formatDate(new Date(), 'GMT', 'yyyy-MM-dd HH:mm') + ')');
+        sh = null;
+      }
+    }
+  }
   if (!sh) {
     sh = ss.insertSheet(name);
     sh.appendRow(headers);

@@ -5,6 +5,9 @@
   const TOKEN_KEY = 'wob_admin_token';
   const RU = I18N.ru.spheres;
   const LANG_LABEL = { ru: 'RU', kk: 'KZ', en: 'EN' };
+  const MODE_LABEL = { scale: 'Шкала', test: 'Тест', both: 'Шкала + тест' };
+  const main = (r) => r.test || r.self || {};
+  const mainAvg = (r) => (r.testAvg != null ? r.testAvg : r.selfAvg) || 0;
   const ERRORS = {
     auth_invalid: 'Сессия истекла или вход не удался. Войдите ещё раз.',
     not_admin: 'У этого аккаунта нет доступа к админке. Попросите администратора добавить ваш email.',
@@ -85,23 +88,25 @@
 
   // ---------- Результаты ----------
   async function loadResults() {
-    $('tbody').innerHTML = '<tr><td colspan="14">Загрузка…</td></tr>';
+    $('tbody').innerHTML = '<tr><td colspan="16">Загрузка…</td></tr>';
     try {
       const data = await call('admin.results');
       rows = data.rows;
       applyFilters();
     } catch (e) {
-      $('tbody').innerHTML = `<tr><td colspan="14">${esc(errText(e))}</td></tr>`;
+      $('tbody').innerHTML = `<tr><td colspan="16">${esc(errText(e))}</td></tr>`;
     }
   }
 
   function applyFilters() {
     const q = $('f-q').value.trim().toLowerCase();
     const lang = $('f-lang').value;
+    const mode = $('f-mode').value;
     const from = $('f-from').value ? new Date($('f-from').value + 'T00:00:00') : null;
     const to = $('f-to').value ? new Date($('f-to').value + 'T23:59:59') : null;
     filtered = rows.filter((r) => {
       if (lang && r.lang !== lang) return false;
+      if (mode && r.mode !== mode) return false;
       if (q && !(r.name.toLowerCase().includes(q) || r.email.toLowerCase().includes(q))) return false;
       const d = new Date(r.date);
       if (from && d < from) return false;
@@ -109,8 +114,9 @@
       return true;
     });
     const val = (r) => {
-      if (SPHERES.includes(sort.key)) return r.scores[sort.key];
+      if (SPHERES.includes(sort.key)) return main(r)[sort.key];
       if (sort.key === 'date') return new Date(r.date).getTime();
+      if (sort.key === 'average') return mainAvg(r);
       return r[sort.key];
     };
     filtered.sort((a, b) => {
@@ -129,36 +135,46 @@
   }
 
   function renderTable() {
-    const cols = [['date', 'Дата'], ['lang', 'Язык'], ['name', 'Имя'], ['email', 'Email'], ['age', 'Возраст']]
+    const cols = [['date', 'Дата'], ['lang', 'Язык'], ['mode', 'Режим'], ['name', 'Имя'], ['email', 'Email'], ['age', 'Возраст']]
       .concat(SPHERES.map((k) => [k, RU[k].name.split(' ')[0]]), [['average', 'Средний']]);
     $('thead').innerHTML = '<tr>' + cols.map(([k, t]) =>
-      `<th data-k="${k}" class="${['date', 'lang', 'name', 'email'].includes(k) ? '' : 'num'}">${esc(t)}${sort.key === k ? (sort.dir > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('') + '</tr>';
+      `<th data-k="${k}" class="${['date', 'lang', 'mode', 'name', 'email'].includes(k) ? '' : 'num'}">${esc(t)}${sort.key === k ? (sort.dir > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('') + '</tr>';
     if (!filtered.length) {
-      $('tbody').innerHTML = '<tr><td colspan="14">Нет результатов</td></tr>';
+      $('tbody').innerHTML = '<tr><td colspan="16">Нет результатов</td></tr>';
       return;
     }
     $('tbody').innerHTML = filtered.map((r, i) => `
       <tr data-i="${i}" class="${r === selected ? 'selected' : ''}">
-        <td>${esc(fmtDate(r.date))}</td><td>${esc(LANG_LABEL[r.lang] || r.lang)}</td>
+        <td>${esc(fmtDate(r.date))}</td><td>${esc(LANG_LABEL[r.lang] || r.lang)}</td><td>${esc(MODE_LABEL[r.mode] || r.mode)}</td>
         <td>${esc(r.name)}</td><td>${esc(r.email)}</td><td class="num">${esc(r.age)}</td>
-        ${SPHERES.map((k) => `<td class="num">${r.scores[k]}</td>`).join('')}
-        <td class="num"><b>${Wheel.formatNum(r.average)}</b></td>
+        ${SPHERES.map((k) => `<td class="num">${cellPair(r.self && r.self[k], r.test && r.test[k])}</td>`).join('')}
+        <td class="num"><b>${cellPair(r.selfAvg, r.testAvg)}</b></td>
       </tr>`).join('');
   }
 
-  function averages(list) {
+  // Для режима «шкала + тест»: «оценка → тест»
+  function cellPair(a, b) {
+    const f = (v) => (v == null ? '' : Wheel.formatNum(v));
+    if (a != null && b != null) return `${f(a)} → ${f(b)}`;
+    return f(a != null ? a : b);
+  }
+
+  function averages(list, field) {
+    const rowsWith = list.filter((r) => r[field]);
+    if (!rowsWith.length) return null;
     const out = {};
     SPHERES.forEach((k) => {
-      out[k] = list.length ? Math.round(list.reduce((s, r) => s + r.scores[k], 0) / list.length * 10) / 10 : 0;
+      out[k] = Math.round(rowsWith.reduce((s, r) => s + r[field][k], 0) / rowsWith.length * 10) / 10;
     });
     return out;
   }
 
   function renderStats() {
     const n = filtered.length;
-    const avg = n ? filtered.reduce((s, r) => s + r.average, 0) / n : 0;
+    const avg = n ? filtered.reduce((s, r) => s + mainAvg(r), 0) / n : 0;
     const byLang = { ru: 0, kk: 0, en: 0 };
-    filtered.forEach((r) => { byLang[r.lang] = (byLang[r.lang] || 0) + 1; });
+    const byMode = { scale: 0, test: 0, both: 0 };
+    filtered.forEach((r) => { byLang[r.lang] = (byLang[r.lang] || 0) + 1; byMode[r.mode] = (byMode[r.mode] || 0) + 1; });
     const withEmail = filtered.filter((r) => r.email).length;
     const week = filtered.filter((r) => Date.now() - new Date(r.date) < 7 * 864e5).length;
     const stat = (label, value) => `<div class="stat"><span>${label}</span><strong>${value}</strong></div>`;
@@ -167,7 +183,8 @@
       stat('Средний балл', n ? avg.toFixed(1) : '—') +
       stat('За 7 дней', week) +
       stat('С email', withEmail) +
-      stat('RU / KZ / EN', `${byLang.ru} / ${byLang.kk} / ${byLang.en}`);
+      stat('RU / KZ / EN', `${byLang.ru} / ${byLang.kk} / ${byLang.en}`) +
+      stat('Шкала / тест / оба', `${byMode.scale} / ${byMode.test} / ${byMode.both}`);
   }
 
   function renderWheel() {
@@ -179,11 +196,24 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const labels = {};
     SPHERES.forEach((k) => { labels[k] = RU[k].name; });
-    const sc = selected ? selected.scores : averages(filtered);
+    let fill, outline;
+    if (selected) {
+      fill = main(selected);
+      outline = selected.mode === 'both' ? selected.self : null;
+    } else {
+      const t = averages(filtered, 'test');
+      const s = averages(filtered, 'self');
+      fill = t || s || {};
+      outline = t && s ? s : null;
+    }
+    ctx.clearRect(0, 0, size, size);
     Wheel.drawWheel(ctx, {
-      cx: size / 2, cy: size / 2, radius: size * 0.25, keys: SPHERES, scores: sc, labels,
-      colors: SPHERE_COLORS, labelSize: Math.max(11, size * 0.032)
+      cx: size / 2, cy: size / 2, radius: size * 0.25, keys: SPHERES, scores: fill, labels,
+      colors: SPHERE_COLORS, labelSize: Math.max(11, size * 0.032), outline
     });
+    $('wheel-legend').textContent = outline
+      ? 'Цветом — результат теста, пунктиром — самооценка по шкале.'
+      : '';
     $('wheel-title').textContent = selected
       ? `${selected.name || 'Без имени'} · ${fmtDate(selected.date)}`
       : `Среднее по выборке (${filtered.length})`;
@@ -192,15 +222,18 @@
   }
 
   function exportCsv() {
-    const head = ['Дата', 'Язык', 'Имя', 'Email', 'Возраст'].concat(SPHERES.map((k) => RU[k].name), ['Средний балл']);
+    const head = ['Дата', 'Язык', 'Режим', 'Имя', 'Email', 'Возраст']
+      .concat(SPHERES.map((k) => 'Шкала: ' + RU[k].name), ['Шкала: средний'])
+      .concat(SPHERES.map((k) => 'Тест: ' + RU[k].name), ['Тест: средний']);
     const cell = (v) => {
       let s = String(v == null ? '' : v);
       if (/^[=+\-@]/.test(s)) s = "'" + s;
       return /[",;\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
     };
     const lines = [head].concat(filtered.map((r) =>
-      [fmtDate(r.date), LANG_LABEL[r.lang] || r.lang, r.name, r.email, r.age]
-        .concat(SPHERES.map((k) => r.scores[k]), [r.average])));
+      [fmtDate(r.date), LANG_LABEL[r.lang] || r.lang, MODE_LABEL[r.mode] || r.mode, r.name, r.email, r.age]
+        .concat(SPHERES.map((k) => (r.self ? r.self[k] : '')), [r.selfAvg])
+        .concat(SPHERES.map((k) => (r.test ? r.test[k] : '')), [r.testAvg])));
     const csv = '﻿' + lines.map((l) => l.map(cell).join(';')).join('\r\n');
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
@@ -248,7 +281,7 @@
   });
 
   // ---------- События ----------
-  ['f-q', 'f-lang', 'f-from', 'f-to'].forEach((id) => $(id).addEventListener('input', applyFilters));
+  ['f-q', 'f-lang', 'f-mode', 'f-from', 'f-to'].forEach((id) => $(id).addEventListener('input', applyFilters));
   $('btn-reload').addEventListener('click', loadResults);
   $('btn-csv').addEventListener('click', exportCsv);
   $('btn-logout').addEventListener('click', () => logout(''));

@@ -29,6 +29,9 @@
           <label class="field">Язык
             <select id="f-lang"><option value="">Все</option><option value="ru">RU</option><option value="kk">KZ</option><option value="en">EN</option></select>
           </label>
+          <label class="field">Режим
+            <select id="f-mode"><option value="">Все</option><option value="scale">Шкала</option><option value="test">Тест</option><option value="both">Шкала + тест</option></select>
+          </label>
           <label class="field">С даты<input type="date" id="f-from"></label>
           <label class="field">По дату<input type="date" id="f-to"></label>
           <button class="btn" id="btn-reload">Обновить</button>
@@ -39,6 +42,7 @@
           <div>
             <h3 id="wheel-title">Среднее по выборке</h3>
             <canvas id="admin-wheel" width="600" height="600" style="width:100%;aspect-ratio:1"></canvas>
+            <p class="muted center" id="wheel-legend"></p>
             <p class="center"><button class="btn small" id="btn-show-avg" hidden>Показать среднее</button>
               <button class="btn small danger" id="btn-delete" hidden>Удалить эту запись</button></p>
           </div>

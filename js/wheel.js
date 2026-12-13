@@ -79,6 +79,26 @@
       ctx.stroke();
     });
 
+    // Контур второй оценки (например, самооценки поверх результата теста)
+    if (opts.outline) {
+      ctx.save();
+      ctx.strokeStyle = '#1f2d36';
+      ctx.lineWidth = Math.max(2, radius / 110);
+      ctx.setLineDash([radius / 40, radius / 60]);
+      ctx.beginPath();
+      keys.forEach((k, i) => {
+        const v = Math.max(0, Math.min(10, Number(opts.outline[k]) || 0));
+        const r = (radius * v) / 10;
+        const a0 = start + i * step;
+        const x0 = cx + Math.cos(a0) * r, y0 = cy + Math.sin(a0) * r;
+        if (i === 0) ctx.moveTo(x0, y0); else ctx.lineTo(x0, y0);
+        ctx.arc(cx, cy, r, a0, a0 + step);
+      });
+      ctx.closePath();
+      ctx.stroke();
+      ctx.restore();
+    }
+
     // Подписи шкалы
     ctx.fillStyle = 'rgba(40, 50, 60, 0.45)';
     ctx.font = `${Math.round(labelSize * 0.7)}px ${font}`;
