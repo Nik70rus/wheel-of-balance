@@ -6,7 +6,7 @@
 
 // ===== НАСТРОЙКИ =====
 // OAuth Client ID для входа в админку (тот же, что в js/config.js на сайте).
-const GOOGLE_CLIENT_ID = '';
+const GOOGLE_CLIENT_ID = '617144856492-q3g2ttbu392iajakltb8flsh3nataglj.apps.googleusercontent.com';
 // Владельцы: всегда админы, их нельзя удалить из админки.
 const OWNER_EMAILS = ['gl9netc@gmail.com'];
 // ======================
