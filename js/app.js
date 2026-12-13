@@ -38,8 +38,59 @@
   }
 
   // ---------- Навигация ----------
-  function showScreen(name) {
+  let currentScreen = null;
+  let animating = false;
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Показ экрана с анимацией появления
+  function showScreen(name, force) {
     ['intro', 'scale', 'test', 'about', 'result'].forEach((s) => { $('screen-' + s).hidden = s !== name; });
+    if (currentScreen !== name || force) {
+      const el = $('screen-' + name);
+      el.classList.remove('enter');
+      void el.offsetWidth; // перезапуск CSS-анимации
+      el.classList.add('enter');
+      const prev = currentScreen;
+      currentScreen = name;
+      if (name === 'result' && prev !== 'result') animateResult();
+    }
+  }
+
+  const easeOut = (x) => 1 - Math.pow(1 - x, 3);
+  const easeBack = (x) => 1 + 2.2 * Math.pow(x - 1, 3) + 1.2 * Math.pow(x - 1, 2);
+
+  // Колесо «вырастает», полоски заполняются, средний балл считается вверх
+  function animateResult() {
+    if (!result) return;
+    const bars = Array.from(document.querySelectorAll('#score-list .bar i'));
+    const nums = Array.from(document.querySelectorAll('#avgs strong'));
+    const targets = nums.map((n) => Number(n.dataset.v));
+    if (reduceMotion) { redraw(); return; }
+    bars.forEach((b) => { b.dataset.w = b.style.width; b.style.width = '0'; });
+    requestAnimationFrame(() => requestAnimationFrame(() => bars.forEach((b) => { b.style.width = b.dataset.w; })));
+    const t0 = performance.now();
+    const DUR = 900, STAG = 70;
+    animating = true;
+    const frame = (now) => {
+      const t = now - t0;
+      const sc = {};
+      SPHERES.forEach((k, i) => {
+        const x = Math.max(0, Math.min(1, (t - i * STAG) / DUR));
+        sc[k] = result.main[k] * easeBack(x);
+      });
+      const ox = Math.max(0, Math.min(1, (t - 500) / 700));
+      let outline = null;
+      if (result.mode === 'both') {
+        outline = {};
+        SPHERES.forEach((k) => { outline[k] = result.self[k] * easeOut(ox); });
+      }
+      drawOn($('result-wheel'), sc, { outline, hideValues: t < DUR + STAG * 8 - 200 });
+      const nx = easeOut(Math.min(1, t / 1200));
+      nums.forEach((n, i) => { n.textContent = fmt(round1(targets[i] * nx)); });
+      if (t < DUR + STAG * SPHERES.length + 700) requestAnimationFrame(frame);
+      else { animating = false; redraw(); nums.forEach((n, i) => { n.textContent = fmt(targets[i]); }); }
+    };
+    requestAnimationFrame(frame);
   }
 
   function render() {
@@ -56,7 +107,7 @@
       $('scale-title').textContent = mode === 'both' ? App.t('scaleTitleBoth') : App.t('stepRate');
       $('scale-hint').textContent = mode === 'both' ? App.t('scaleHintBoth') : App.t('stepRateHint');
     } else if (step[0] === 't') {
-      showScreen('test');
+      showScreen('test', true);
       $('progress-test').style.width = pct;
       $('step-test').textContent = stepText();
       renderQuestions(SPHERES[Number(step.slice(1))]);
@@ -123,6 +174,7 @@
       input.addEventListener('input', () => {
         self[k] = Number(input.value);
         row.querySelector('output').textContent = input.value;
+        row.classList.remove('bump'); void row.offsetWidth; row.classList.add('bump');
         paint();
         drawOn($('live-wheel'), self);
       });
@@ -255,7 +307,7 @@
     if (!result) return;
     const sp = App.t('spheres');
     const both = result.mode === 'both';
-    const avgBox = (label, v) => `<div class="avg"><span>${esc(label)}</span><strong>${fmt(v)}</strong></div>`;
+    const avgBox = (label, v) => `<div class="avg"><span>${esc(label)}</span><strong data-v="${v}">${fmt(v)}</strong></div>`;
     $('avgs').innerHTML = result.mode === 'scale'
       ? avgBox(App.t('average'), result.selfAvg)
       : result.mode === 'test'
@@ -329,15 +381,16 @@
       labels: opts.noLabels ? Object.fromEntries(SPHERES.map((k) => [k, ''])) : labels(),
       colors: SPHERE_COLORS, font: FONT,
       labelSize: Math.max(11, size * 0.032),
-      showValues: !opts.noLabels,
-      outline: opts.outline
+      showValues: !opts.noLabels && !opts.hideValues,
+      outline: opts.outline,
+      dark: App.isDark()
     });
   }
 
   function redraw() {
     drawOn($('intro-wheel'), { health: 8, career: 6, finance: 5, family: 9, love: 7, friends: 6, growth: 8, leisure: 4 }, { noLabels: true });
     drawOn($('live-wheel'), self);
-    if (result) drawOn($('result-wheel'), result.main, { outline: result.mode === 'both' ? result.self : null });
+    if (result && !animating) drawOn($('result-wheel'), result.main, { outline: result.mode === 'both' ? result.self : null });
   }
 
   // ---------- Картинка и PDF ----------
@@ -482,6 +535,7 @@
     renderResult();
     render();
   });
+  App.onThemeChange(redraw);
   window.addEventListener('resize', redraw);
   App.apply();
 })();

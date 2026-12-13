@@ -19,6 +19,7 @@
     return (window.APP_CONFIG && APP_CONFIG.DEFAULT_LANG) || 'ru';
   }
 
+  const LANG_NAMES = { en: 'English', kk: 'Қазақша', ru: 'Русский' };
   let current = detectLang();
   const listeners = [];
 
@@ -52,7 +53,8 @@
     Object.keys(LANGS).forEach((code) => {
       const b = document.createElement('button');
       b.type = 'button';
-      b.textContent = LANGS[code];
+      b.innerHTML = `<img src="img/flags/${code}.svg" alt="${LANGS[code]}">`;
+      b.title = LANG_NAMES[code];
       b.className = code === current ? 'active' : '';
       b.setAttribute('aria-pressed', code === current);
       b.addEventListener('click', () => setLang(code));
@@ -98,9 +100,27 @@
     }[c]));
   }
 
+  // ---------- Дневная и ночная тема ----------
+  const themeListeners = [];
+  function isDark() { return document.documentElement.dataset.theme === 'dark'; }
+  function setTheme(t) {
+    const root = document.documentElement;
+    root.classList.add('theme-anim');
+    root.dataset.theme = t;
+    try { localStorage.setItem('wob_theme', t); } catch (e) { /* ignore */ }
+    themeListeners.forEach((fn) => fn(t));
+    setTimeout(() => root.classList.remove('theme-anim'), 500);
+  }
+  document.addEventListener('DOMContentLoaded', () => {
+    const btn = document.getElementById('theme-toggle');
+    if (btn) btn.addEventListener('click', () => setTheme(isDark() ? 'light' : 'dark'));
+  });
+
   window.App = {
     get lang() { return current; },
     t, apply, setLang, api, escapeHtml,
-    onLangChange(fn) { listeners.push(fn); }
+    onLangChange(fn) { listeners.push(fn); },
+    onThemeChange(fn) { themeListeners.push(fn); },
+    isDark
   };
 })();

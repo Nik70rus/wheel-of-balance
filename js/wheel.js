@@ -33,6 +33,8 @@
     const n = keys.length;
     const step = (Math.PI * 2) / n;
     const start = -Math.PI / 2 - step / 2;
+    const dark = !!opts.dark;
+    const ink = dark ? '255, 255, 255' : '40, 50, 60';
 
     ctx.save();
 
@@ -43,7 +45,7 @@
       ctx.moveTo(cx, cy);
       ctx.arc(cx, cy, radius, a0, a0 + step);
       ctx.closePath();
-      ctx.fillStyle = hexToRgba(colors[k], 0.08);
+      ctx.fillStyle = hexToRgba(colors[k], dark ? 0.1 : 0.08);
       ctx.fill();
     });
 
@@ -60,14 +62,14 @@
     });
 
     // Сетка 1..10
-    ctx.strokeStyle = 'rgba(40, 50, 60, 0.12)';
+    ctx.strokeStyle = `rgba(${ink}, ${dark ? 0.1 : 0.12})`;
     ctx.lineWidth = Math.max(1, radius / 300);
     for (let s = 1; s <= 10; s++) {
       ctx.beginPath();
       ctx.arc(cx, cy, (radius * s) / 10, 0, Math.PI * 2);
       ctx.stroke();
     }
-    ctx.strokeStyle = 'rgba(40, 50, 60, 0.3)';
+    ctx.strokeStyle = `rgba(${ink}, 0.3)`;
     ctx.beginPath();
     ctx.arc(cx, cy, radius, 0, Math.PI * 2);
     ctx.stroke();
@@ -82,7 +84,7 @@
     // Контур второй оценки (например, самооценки поверх результата теста)
     if (opts.outline) {
       ctx.save();
-      ctx.strokeStyle = '#1f2d36';
+      ctx.strokeStyle = dark ? '#ffffff' : '#1f2d36';
       ctx.lineWidth = Math.max(2, radius / 110);
       ctx.setLineDash([radius / 40, radius / 60]);
       ctx.beginPath();
@@ -100,7 +102,7 @@
     }
 
     // Подписи шкалы
-    ctx.fillStyle = 'rgba(40, 50, 60, 0.45)';
+    ctx.fillStyle = `rgba(${ink}, 0.45)`;
     ctx.font = `${Math.round(labelSize * 0.7)}px ${font}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -117,7 +119,7 @@
         const rr = Math.max(radius * 0.18, (radius * v) / 10 - labelSize * 0.9);
         const x = cx + Math.cos(mid) * rr;
         const y = cy + Math.sin(mid) * rr;
-        ctx.fillStyle = v >= 2 ? '#fff' : '#333';
+        ctx.fillStyle = v >= 2 ? '#fff' : (dark ? '#ddd' : '#333');
         ctx.fillText(formatNum(v), x, y);
       });
     }
@@ -151,7 +153,7 @@
       if (sin < -0.5) y0 = y - (lines.length - 1) * lh;
       if (sin > 0.5) y0 = y;
       ctx.fillStyle = colors[k];
-      ctx.filter = 'brightness(0.75)';
+      ctx.filter = dark ? 'brightness(1.25)' : 'brightness(0.75)';
       lines.forEach((ln, j) => ctx.fillText(ln, x, y0 + j * lh));
       ctx.filter = 'none';
     });

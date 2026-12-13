@@ -209,7 +209,7 @@
     ctx.clearRect(0, 0, size, size);
     Wheel.drawWheel(ctx, {
       cx: size / 2, cy: size / 2, radius: size * 0.25, keys: SPHERES, scores: fill, labels,
-      colors: SPHERE_COLORS, labelSize: Math.max(11, size * 0.032), outline
+      colors: SPHERE_COLORS, labelSize: Math.max(11, size * 0.032), outline, dark: App.isDark()
     });
     $('wheel-legend').textContent = outline
       ? 'Цветом — результат теста, пунктиром — самооценка по шкале.'
@@ -309,6 +309,7 @@
     renderWheel();
   });
   window.addEventListener('resize', () => { if (!$('panel').hidden) renderWheel(); });
+  App.onThemeChange(() => { if (!$('panel').hidden) renderWheel(); });
 
   // Восстановить сессию, если токен ещё действует
   const saved = sessionStorage.getItem(TOKEN_KEY);
