@@ -266,3 +266,14 @@ function setup() {
   sheet_(ADMINS_SHEET, ['Email', 'Кто добавил', 'Дата']);
   UrlFetchApp.fetch('https://oauth2.googleapis.com/tokeninfo', { muteHttpExceptions: true });
 }
+
+// Проверка записи прямо из редактора: выберите testSubmit и нажмите «Выполнить».
+// В таблице появится строка «Проверка», а в журнале — ответ скрипта.
+function testSubmit() {
+  const self = {};
+  SPHERES.forEach(function (k) { self[k] = 5; });
+  const res = doPost({ postData: { contents: JSON.stringify({
+    action: 'submit', mode: 'scale', lang: 'ru', name: 'Проверка', email: '', age: '', self: self, consent: true
+  }) } });
+  console.log(res.getContent());
+}
