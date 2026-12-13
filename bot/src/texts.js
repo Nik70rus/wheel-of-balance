@@ -1,6 +1,8 @@
 // Тексты бота на трёх языках (тексты теста берутся с сайта: js/i18n.js и js/questions.js).
 module.exports = {
   ru: {
+    botShort: "Колесо баланса: оцените 8 сфер жизни, пройдите тест и получите своё колесо с советами.",
+    botDescription: "🎡 Колесо баланса — быстрый способ увидеть, где в жизни много энергии, а где её не хватает.\n\nОцените 8 сфер: здоровье, карьера, финансы, семья, любовь, друзья, личностный рост и отдых.\n\nТри формата:\n1️⃣ Шкала — 2 минуты\n2️⃣ Тест из 32 вопросов — 7 минут\n3️⃣ Шкала + тест — сравните ожидания с реальностью\n\nВ конце вы получите своё колесо, средний балл и советы по самым слабым сферам. Русский, қазақша, English.",
     welcome: '<b>Колесо баланса</b>\n\nОцените 8 сфер своей жизни и посмотрите, где сейчас больше всего энергии, а где её не хватает.\n\nВыберите формат:',
     miniApp: '✨ Открыть в приложении',
     progress: 'Шаг {n} из {total}',
@@ -25,6 +27,8 @@ module.exports = {
     compareUnder: 'Вы оценили ниже, чем показал тест:'
   },
   en: {
+    botShort: "Wheel of Balance: rate 8 areas of your life, take the test and get your wheel with tips.",
+    botDescription: "🎡 Wheel of Balance is a quick way to see where your life is full of energy and where it is missing.\n\nRate 8 areas: health, career, finances, family, love, friends, personal growth and rest.\n\nThree formats:\n1️⃣ Scale — 2 minutes\n2️⃣ 32-question test — 7 minutes\n3️⃣ Scale + test — compare expectations with reality\n\nAt the end you get your wheel, an average score and tips for your weakest areas. English, қазақша, русский.",
     welcome: '<b>Wheel of Balance</b>\n\nRate 8 areas of your life and see where you have plenty of energy and where it is missing.\n\nChoose a format:',
     miniApp: '✨ Open the app',
     progress: 'Step {n} of {total}',
@@ -49,6 +53,8 @@ module.exports = {
     compareUnder: 'You rated lower than the test showed:'
   },
   kk: {
+    botShort: "Өмір теңгерімі дөңгелегі: өміріңіздің 8 саласын бағалап, кеңестері бар дөңгелегіңізді алыңыз.",
+    botDescription: "🎡 Өмір теңгерімі дөңгелегі — өмірдің қай саласында күш-қуат мол, ал қай жерде жетіспейтінін тез көрудің жолы.\n\n8 саланы бағалаңыз: денсаулық, мансап, қаржы, отбасы, махаббат, достар, жеке даму және демалыс.\n\nҮш формат:\n1️⃣ Шкала — 2 минут\n2️⃣ 32 сұрақтан тұратын тест — 7 минут\n3️⃣ Шкала + тест — күткеніңізді шындықпен салыстырыңыз\n\nСоңында дөңгелегіңізді, орташа балды және әлсіз салалар бойынша кеңестерді аласыз. Қазақша, русский, English.",
     welcome: '<b>Өмір теңгерімі дөңгелегі</b>\n\nӨміріңіздің 8 саласын бағалап, қай жерде күш-қуат мол, ал қай жерде жетіспейтінін көріңіз.\n\nФорматты таңдаңыз:',
     miniApp: '✨ Қосымшада ашу',
     progress: '{total} қадамның {n}-сі',

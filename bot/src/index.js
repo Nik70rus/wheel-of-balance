@@ -320,6 +320,13 @@ async function setup() {
   for (const lang of ['kk', 'en']) {
     await bot.api.setMyCommands([{ command: 'start', description: tx(lang).title }], { language_code: lang });
   }
+  // Описание бота (экран до /start) и краткое описание (профиль): по умолчанию английское
+  await bot.api.setMyDescription(TEXTS.en.botDescription);
+  await bot.api.setMyShortDescription(TEXTS.en.botShort);
+  for (const lang of ['ru', 'kk', 'en']) {
+    await bot.api.setMyDescription(TEXTS[lang].botDescription, { language_code: lang });
+    await bot.api.setMyShortDescription(TEXTS[lang].botShort, { language_code: lang });
+  }
 }
 
 async function main() {
