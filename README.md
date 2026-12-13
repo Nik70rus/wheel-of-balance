@@ -33,7 +33,7 @@ vendor/             jsPDF 4.2.1 (MIT)
 2. **APIs & Services → OAuth consent screen**: тип **External**, название приложения, ваш email. Скоупы добавлять не нужно. Опубликуйте приложение (**Publish app**), чтобы входить могли не только тестовые пользователи.
 3. **APIs & Services → Credentials → Create credentials → OAuth client ID**:
    - Application type: **Web application**
-   - Authorized JavaScript origins: адрес сайта на Vercel, например `https://wheel-of-balance.vercel.app` (и `http://localhost:8000` для проверки на своём компьютере)
+   - Authorized JavaScript origins: адрес сайта на Vercel, `https://wheel-of-balance-iota.vercel.app` (и `http://localhost:8000` для проверки на своём компьютере)
    - Redirect URI не нужен.
 4. Скопируйте **Client ID** (вида `1234-abc.apps.googleusercontent.com`). Это не секрет, его можно хранить в коде.
 
@@ -61,7 +61,7 @@ GOOGLE_CLIENT_ID: '1234-abc.apps.googleusercontent.com',
 
 1. https://vercel.com/new → **Import Git Repository** → `wheel-of-balance` → **Import**.
 2. Framework Preset: **Other**, Build Command и Output Directory оставить пустыми → **Deploy**.
-3. Адрес сайта будет вида `https://wheel-of-balance.vercel.app`, админка — `.../admin.html`. Каждый push в `main` выкладывается автоматически.
+3. Адрес сайта: https://wheel-of-balance-iota.vercel.app, админка — `.../admin.html`. Каждый push в `main` выкладывается автоматически.
 4. Добавьте этот адрес в **Authorized JavaScript origins** Client ID (шаг 2).
 
 ### 6. Политика конфиденциальности
