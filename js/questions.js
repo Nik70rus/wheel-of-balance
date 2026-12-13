@@ -14,6 +14,7 @@ window.QUESTION_KEYS = {
 };
 
 Object.assign(I18N.ru, {
+  saveImageHint: 'Нажмите на картинку и удерживайте, чтобы сохранить её.',
   chooseMode: 'Выберите формат',
   modes: {
     scale: { title: 'Оценка по шкале', text: 'Быстро оцените каждую сферу от 1 до 10 по ощущениям.', time: '≈ 2 минуты' },
@@ -98,6 +99,7 @@ Object.assign(I18N.ru, {
 });
 
 Object.assign(I18N.en, {
+  saveImageHint: 'Press and hold the image to save it.',
   chooseMode: 'Choose a format',
   modes: {
     scale: { title: 'Rate on a scale', text: 'Quickly rate each area from 1 to 10 based on how you feel.', time: '≈ 2 minutes' },
@@ -182,6 +184,7 @@ Object.assign(I18N.en, {
 });
 
 Object.assign(I18N.kk, {
+  saveImageHint: 'Суретті сақтау үшін оны басып, ұстап тұрыңыз.',
   chooseMode: 'Форматты таңдаңыз',
   modes: {
     scale: { title: 'Шкала бойынша бағалау', text: 'Әр саланы сезіміңіз бойынша 1-ден 10-ға дейін тез бағалаңыз.', time: '≈ 2 минут' },

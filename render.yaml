@@ -1,0 +1,31 @@
+# Render Blueprint: Telegram-бот «Колесо баланса».
+# Render → New → Blueprint → выбрать этот репозиторий. BOT_TOKEN вводится вручную.
+services:
+  - type: web
+    name: wheel-of-balance-bot
+    runtime: node
+    plan: free
+    region: frankfurt
+    branch: main
+    buildCommand: cd bot && npm ci --omit=dev
+    startCommand: node bot/src/index.js
+    healthCheckPath: /health
+    autoDeploy: true
+    buildFilter:
+      paths:
+        - bot/**
+        - js/i18n.js
+        - js/questions.js
+        - js/wheel.js
+        - render.yaml
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: BOT_TOKEN
+        sync: false
+      - key: APPS_SCRIPT_URL
+        value: https://script.google.com/macros/s/AKfycbyNXlN-Pd-ipecu2xkM2xJ-Uks9d7D89bH_aBy4Tcskx1S-OOP3W5sL9UtoYkzl8AlP/exec
+      - key: SITE_URL
+        value: https://wheel-of-balance-iota.vercel.app
+      - key: WEBHOOK_SECRET
+        generateValue: true

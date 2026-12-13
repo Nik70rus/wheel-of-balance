@@ -6,6 +6,7 @@
   const RU = I18N.ru.spheres;
   const LANG_LABEL = { ru: 'RU', kk: 'KZ', en: 'EN' };
   const MODE_LABEL = { scale: 'Шкала', test: 'Тест', both: 'Шкала + тест' };
+  const SOURCE_LABEL = { web: 'Сайт', miniapp: 'Mini App', telegram: 'Telegram-бот' };
   const main = (r) => r.test || r.self || {};
   const mainAvg = (r) => (r.testAvg != null ? r.testAvg : r.selfAvg) || 0;
   const ERRORS = {
@@ -88,13 +89,13 @@
 
   // ---------- Результаты ----------
   async function loadResults() {
-    $('tbody').innerHTML = '<tr><td colspan="16">Загрузка…</td></tr>';
+    $('tbody').innerHTML = '<tr><td colspan="17">Загрузка…</td></tr>';
     try {
       const data = await call('admin.results');
       rows = data.rows;
       applyFilters();
     } catch (e) {
-      $('tbody').innerHTML = `<tr><td colspan="16">${esc(errText(e))}</td></tr>`;
+      $('tbody').innerHTML = `<tr><td colspan="17">${esc(errText(e))}</td></tr>`;
     }
   }
 
@@ -102,12 +103,14 @@
     const q = $('f-q').value.trim().toLowerCase();
     const lang = $('f-lang').value;
     const mode = $('f-mode').value;
+    const source = $('f-source').value;
     const from = $('f-from').value ? new Date($('f-from').value + 'T00:00:00') : null;
     const to = $('f-to').value ? new Date($('f-to').value + 'T23:59:59') : null;
     filtered = rows.filter((r) => {
       if (lang && r.lang !== lang) return false;
       if (mode && r.mode !== mode) return false;
-      if (q && !(r.name.toLowerCase().includes(q) || r.email.toLowerCase().includes(q))) return false;
+      if (source && (r.source || 'web') !== source) return false;
+      if (q && !(r.name.toLowerCase().includes(q) || r.email.toLowerCase().includes(q) || String(r.telegram || '').toLowerCase().includes(q))) return false;
       const d = new Date(r.date);
       if (from && d < from) return false;
       if (to && d > to) return false;
@@ -135,18 +138,18 @@
   }
 
   function renderTable() {
-    const cols = [['date', 'Дата'], ['lang', 'Язык'], ['mode', 'Режим'], ['name', 'Имя'], ['email', 'Email'], ['age', 'Возраст']]
+    const cols = [['date', 'Дата'], ['source', 'Источник'], ['lang', 'Язык'], ['mode', 'Режим'], ['name', 'Имя'], ['email', 'Email / Telegram'], ['age', 'Возраст']]
       .concat(SPHERES.map((k) => [k, RU[k].name.split(' ')[0]]), [['average', 'Средний']]);
     $('thead').innerHTML = '<tr>' + cols.map(([k, t]) =>
-      `<th data-k="${k}" class="${['date', 'lang', 'mode', 'name', 'email'].includes(k) ? '' : 'num'}">${esc(t)}${sort.key === k ? (sort.dir > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('') + '</tr>';
+      `<th data-k="${k}" class="${['date', 'source', 'lang', 'mode', 'name', 'email'].includes(k) ? '' : 'num'}">${esc(t)}${sort.key === k ? (sort.dir > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('') + '</tr>';
     if (!filtered.length) {
-      $('tbody').innerHTML = '<tr><td colspan="16">Нет результатов</td></tr>';
+      $('tbody').innerHTML = '<tr><td colspan="17">Нет результатов</td></tr>';
       return;
     }
     $('tbody').innerHTML = filtered.map((r, i) => `
       <tr data-i="${i}" class="${r === selected ? 'selected' : ''}">
-        <td>${esc(fmtDate(r.date))}</td><td>${esc(LANG_LABEL[r.lang] || r.lang)}</td><td>${esc(MODE_LABEL[r.mode] || r.mode)}</td>
-        <td>${esc(r.name)}</td><td>${esc(r.email)}</td><td class="num">${esc(r.age)}</td>
+        <td>${esc(fmtDate(r.date))}</td><td>${esc(SOURCE_LABEL[r.source] || 'Сайт')}</td><td>${esc(LANG_LABEL[r.lang] || r.lang)}</td><td>${esc(MODE_LABEL[r.mode] || r.mode)}</td>
+        <td>${esc(r.name)}</td><td>${esc([r.email, r.telegram].filter(Boolean).join(' · '))}</td><td class="num">${esc(r.age)}</td>
         ${SPHERES.map((k) => `<td class="num">${cellPair(r.self && r.self[k], r.test && r.test[k])}</td>`).join('')}
         <td class="num"><b>${cellPair(r.selfAvg, r.testAvg)}</b></td>
       </tr>`).join('');
@@ -184,7 +187,8 @@
       stat('За 7 дней', week) +
       stat('С email', withEmail) +
       stat('RU / KZ / EN', `${byLang.ru} / ${byLang.kk} / ${byLang.en}`) +
-      stat('Шкала / тест / оба', `${byMode.scale} / ${byMode.test} / ${byMode.both}`);
+      stat('Шкала / тест / оба', `${byMode.scale} / ${byMode.test} / ${byMode.both}`) +
+      stat('Сайт / Mini App / бот', ['web', 'miniapp', 'telegram'].map((k) => filtered.filter((r) => (r.source || 'web') === k).length).join(' / '));
   }
 
   function renderWheel() {
@@ -222,7 +226,7 @@
   }
 
   function exportCsv() {
-    const head = ['Дата', 'Язык', 'Режим', 'Имя', 'Email', 'Возраст']
+    const head = ['Дата', 'Источник', 'Telegram', 'Язык', 'Режим', 'Имя', 'Email', 'Возраст']
       .concat(SPHERES.map((k) => 'Шкала: ' + RU[k].name), ['Шкала: средний'])
       .concat(SPHERES.map((k) => 'Тест: ' + RU[k].name), ['Тест: средний']);
     const cell = (v) => {
@@ -231,7 +235,7 @@
       return /[",;\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
     };
     const lines = [head].concat(filtered.map((r) =>
-      [fmtDate(r.date), LANG_LABEL[r.lang] || r.lang, MODE_LABEL[r.mode] || r.mode, r.name, r.email, r.age]
+      [fmtDate(r.date), SOURCE_LABEL[r.source] || 'Сайт', r.telegram || '', LANG_LABEL[r.lang] || r.lang, MODE_LABEL[r.mode] || r.mode, r.name, r.email, r.age]
         .concat(SPHERES.map((k) => (r.self ? r.self[k] : '')), [r.selfAvg])
         .concat(SPHERES.map((k) => (r.test ? r.test[k] : '')), [r.testAvg])));
     const csv = '﻿' + lines.map((l) => l.map(cell).join(';')).join('\r\n');
@@ -281,7 +285,7 @@
   });
 
   // ---------- События ----------
-  ['f-q', 'f-lang', 'f-mode', 'f-from', 'f-to'].forEach((id) => $(id).addEventListener('input', applyFilters));
+  ['f-q', 'f-lang', 'f-mode', 'f-source', 'f-from', 'f-to'].forEach((id) => $(id).addEventListener('input', applyFilters));
   $('btn-reload').addEventListener('click', loadResults);
   $('btn-csv').addEventListener('click', exportCsv);
   $('btn-logout').addEventListener('click', () => logout(''));

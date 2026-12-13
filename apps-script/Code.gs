@@ -17,7 +17,9 @@ const SPHERES = ['health', 'career', 'finance', 'family', 'love', 'friends', 'gr
 const SPHERE_TITLES = ['Здоровье', 'Карьера', 'Финансы', 'Семья', 'Любовь', 'Друзья', 'Рост', 'Отдых'];
 const RESULT_HEADERS = ['Дата', 'Язык', 'Режим', 'Имя', 'Email', 'Возраст']
   .concat(SPHERE_TITLES.map(function (t) { return 'Шкала: ' + t; }), ['Шкала: средний'])
-  .concat(SPHERE_TITLES.map(function (t) { return 'Тест: ' + t; }), ['Тест: средний']);
+  .concat(SPHERE_TITLES.map(function (t) { return 'Тест: ' + t; }), ['Тест: средний'])
+  .concat(['Источник', 'Telegram']);
+const SOURCES = { web: 'Сайт', miniapp: 'Mini App', telegram: 'Telegram-бот' };
 const LANGS = ['en', 'kk', 'ru'];
 const MODES = { scale: 'Шкала', test: 'Тест', both: 'Шкала + тест' };
 
@@ -66,7 +68,8 @@ function submit_(b) {
   lock.waitLock(10000);
   try {
     const sh = sheet_(RESULTS_SHEET, RESULT_HEADERS);
-    sh.appendRow([new Date(), lang, MODES[mode], name, email, age].concat(selfCols, testCols));
+    const source = SOURCES[b.source] || SOURCES.web;
+    sh.appendRow([new Date(), lang, MODES[mode], name, email, age].concat(selfCols, testCols, [source, clean_(b.telegram, 120)]));
   } finally {
     lock.releaseLock();
   }
@@ -101,6 +104,8 @@ function readResults_() {
   const last = sh.getLastRow();
   if (last < 2) return [];
   const values = sh.getRange(2, 1, last - 1, RESULT_HEADERS.length).getValues();
+  const sourceByTitle = {};
+  Object.keys(SOURCES).forEach(function (k) { sourceByTitle[SOURCES[k]] = k; });
   const modeByTitle = {};
   Object.keys(MODES).forEach(function (k) { modeByTitle[MODES[k]] = k; });
   const n = SPHERES.length;
@@ -122,7 +127,9 @@ function readResults_() {
       self: pick(r, 6),
       selfAvg: r[6 + n] === '' ? null : Number(r[6 + n]),
       test: pick(r, 7 + n),
-      testAvg: r[7 + 2 * n] === '' ? null : Number(r[7 + 2 * n])
+      testAvg: r[7 + 2 * n] === '' ? null : Number(r[7 + 2 * n]),
+      source: sourceByTitle[r[8 + 2 * n]] || 'web',
+      telegram: unclean_(r[9 + 2 * n])
     };
   });
 }
@@ -225,7 +232,11 @@ function sheet_(name, headers) {
   // Если заголовки устарели: пустой лист обновляем, лист с данными переименовываем и создаём новый
   if (sh && sh.getLastRow() >= 1) {
     const current = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String);
-    if (current.join('|') !== headers.join('|')) {
+    const isPrefix = current.length < headers.length && current.join('|') === headers.slice(0, current.length).join('|');
+    if (isPrefix) {
+      // Новые колонки добавились в конец: просто дописываем заголовки, данные не трогаем
+      sh.getRange(1, 1, 1, headers.length).setValues([headers]).setFontWeight('bold');
+    } else if (current.join('|') !== headers.join('|')) {
       if (sh.getLastRow() <= 1) {
         sh.clear();
         sh.getRange(1, 1, 1, headers.length).setValues([headers]).setFontWeight('bold');

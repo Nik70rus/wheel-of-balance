@@ -268,7 +268,9 @@
       name, email, age: ageRaw ? Number(ageRaw) : '',
       self: s, test: t,
       consent: true,
-      website: f.website.value // ловушка для ботов
+      website: f.website.value, // ловушка для ботов
+      source: 'web',
+      ...(window.TG_EXTRA || {})
     }).then(() => setStatus('saved', 'ok')).catch((err) => {
       console.error('Save failed:', err);
       setStatus('saveError', 'warn', err.message);
@@ -499,6 +501,13 @@
   }
 
   $('btn-png').addEventListener('click', () => {
+    // В Telegram скачивание файлов не работает: показываем картинку, её можно сохранить долгим нажатием
+    if (window.IS_TELEGRAM) {
+      $('img-modal-img').src = buildReportCanvas().toDataURL('image/png');
+      $('img-modal-hint').textContent = App.t('saveImageHint');
+      $('img-modal').hidden = false;
+      return;
+    }
     buildReportCanvas().toBlob((blob) => {
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
@@ -518,6 +527,9 @@
     pdf.addImage(c.toDataURL('image/jpeg', 0.92), 'JPEG', (210 - w) / 2, 0, w, h);
     pdf.save(fileName('pdf'));
   });
+
+  $('img-modal-close').addEventListener('click', () => { $('img-modal').hidden = true; });
+  if (window.IS_TELEGRAM) $('btn-pdf').hidden = true;
 
   $('btn-retake').addEventListener('click', () => {
     result = null;
