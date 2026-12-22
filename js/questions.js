@@ -14,6 +14,13 @@ window.QUESTION_KEYS = {
 };
 
 Object.assign(I18N.ru, {
+  donateBtn: '⭐ Поблагодарить автора',
+  donateText: 'Если тест был полезен, отправьте автору звёзды Telegram. Это добровольная благодарность.',
+  donateCustomPh: 'Своё количество: 1–10 000',
+  donateBad: 'Нужно целое число от 1 до 10 000.',
+  donateLoading: 'Готовим оплату…',
+  donateThanks: '💛 Спасибо за поддержку!',
+  donateFail: 'Не удалось открыть оплату. Попробуйте ещё раз через минуту.',
   saveImageHint: 'Нажмите на картинку и удерживайте, чтобы сохранить её.',
   chooseMode: 'Выберите формат',
   modes: {
@@ -99,6 +106,13 @@ Object.assign(I18N.ru, {
 });
 
 Object.assign(I18N.en, {
+  donateBtn: '⭐ Thank the author',
+  donateText: 'If the test was useful, send the author Telegram Stars. It is a voluntary thank-you.',
+  donateCustomPh: 'Custom amount: 1–10,000',
+  donateBad: 'Please enter a whole number from 1 to 10,000.',
+  donateLoading: 'Preparing payment…',
+  donateThanks: '💛 Thank you for your support!',
+  donateFail: 'Could not open the payment. Please try again in a minute.',
   saveImageHint: 'Press and hold the image to save it.',
   chooseMode: 'Choose a format',
   modes: {
@@ -184,6 +198,13 @@ Object.assign(I18N.en, {
 });
 
 Object.assign(I18N.kk, {
+  donateBtn: '⭐ Авторға алғыс айту',
+  donateText: 'Тест пайдалы болса, авторға Telegram жұлдыздарын жіберіңіз. Бұл ерікті алғыс.',
+  donateCustomPh: 'Өз саныңыз: 1–10 000',
+  donateBad: '1-ден 10 000-ға дейінгі бүтін сан керек.',
+  donateLoading: 'Төлем дайындалуда…',
+  donateThanks: '💛 Қолдауыңызға рахмет!',
+  donateFail: 'Төлемді ашу мүмкін болмады. Бір минуттан кейін қайталап көріңіз.',
   saveImageHint: 'Суретті сақтау үшін оны басып, ұстап тұрыңыз.',
   chooseMode: 'Форматты таңдаңыз',
   modes: {

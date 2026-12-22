@@ -134,6 +134,20 @@
         <button class="btn primary" id="btn-png" data-i18n="downloadPng"></button>
         <button class="btn primary" id="btn-pdf" data-i18n="downloadPdf"></button>
         <button class="btn" id="btn-retake" data-i18n="retake"></button>
+        <button class="btn primary" id="btn-donate" data-i18n="donateBtn" hidden></button>
+      </div>
+      <div class="img-modal" id="donate-modal" hidden>
+        <div class="card donate-card">
+          <h2 data-i18n="donateBtn"></h2>
+          <p class="muted" data-i18n="donateText"></p>
+          <div class="donate-amounts" id="donate-amounts"></div>
+          <div class="row-form">
+            <input type="number" id="donate-custom" min="1" max="10000" inputmode="numeric">
+            <button class="btn primary" type="button" id="donate-custom-btn">⭐</button>
+          </div>
+          <p class="status" id="donate-status"></p>
+          <button class="btn" type="button" id="donate-close">✕</button>
+        </div>
       </div>
       <div class="img-modal" id="img-modal" hidden>
         <p id="img-modal-hint"></p>

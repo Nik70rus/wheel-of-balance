@@ -12,8 +12,10 @@ const BOT_TOKEN = process.env.BOT_TOKEN;
 const APPS_SCRIPT_URL = process.env.APPS_SCRIPT_URL || '';
 const SITE_URL = (process.env.SITE_URL || 'https://wheel-of-balance-iota.vercel.app').replace(/\/$/, '');
 const PUBLIC_URL = (process.env.WEBHOOK_URL || process.env.RENDER_EXTERNAL_URL || '').replace(/\/$/, '');
-const WEBHOOK_SECRET = process.env.WEBHOOK_SECRET ||
-  (BOT_TOKEN ? crypto.createHash('sha256').update(BOT_TOKEN).digest('hex').slice(0, 32) : '');
+// Telegram разрешает в секрете только A-Z, a-z, 0-9, _ и -, поэтому берём hex-хэш
+const WEBHOOK_SECRET = BOT_TOKEN
+  ? crypto.createHash('sha256').update(process.env.WEBHOOK_SECRET || BOT_TOKEN).digest('hex')
+  : '';
 const PORT = Number(process.env.PORT) || 10000;
 // Контакт для вопросов по оплате звёздами (/paysupport), например @username или email
 const SUPPORT_CONTACT = process.env.SUPPORT_CONTACT || '';
@@ -399,6 +401,36 @@ bot.on('message:text', async (ctx, next) => {
 
 bot.catch((err) => console.error('Bot error:', err.error || err));
 
+// Ссылка на оплату звёздами для Mini App (Telegram.WebApp.openInvoice)
+function invoiceLink(req, res) {
+  const headers = {
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type',
+    'Content-Type': 'application/json'
+  };
+  if (req.method === 'OPTIONS') { res.writeHead(204, headers); return res.end(); }
+  let body = '';
+  req.on('data', (c) => { body += c; if (body.length > 1000) req.destroy(); });
+  req.on('end', async () => {
+    try {
+      const { amount, lang } = JSON.parse(body || '{}');
+      const n = Number(amount);
+      const l = TEXTS[lang] ? lang : 'ru';
+      if (!(Number.isInteger(n) && n >= 1 && n <= DONATE_MAX)) throw new Error('bad_amount');
+      const t = tx(l);
+      const url = await bot.api.createInvoiceLink(t.invoiceTitle, t.invoiceDescription, `donate:${n}`, '', 'XTR',
+        [{ label: t.invoiceTitle, amount: n }]);
+      res.writeHead(200, headers);
+      res.end(JSON.stringify({ ok: true, url }));
+    } catch (e) {
+      console.error('invoice-link failed:', e.description || e.message);
+      res.writeHead(400, headers);
+      res.end(JSON.stringify({ ok: false, error: e.description || e.message }));
+    }
+  });
+}
+
 // ===== Запуск =====
 async function setup() {
   await bot.api.setMyCommands([
@@ -433,6 +465,7 @@ async function main() {
       if (req.method === 'POST' && req.url === '/telegram') {
         return handle(req, res).catch((e) => { console.error(e); res.statusCode = 500; res.end(); });
       }
+      if (req.url === '/invoice-link') return invoiceLink(req, res);
       res.writeHead(200, { 'Content-Type': 'text/plain' });
       res.end('ok');
     }).listen(PORT, () => console.log('Listening on', PORT));

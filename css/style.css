@@ -427,3 +427,16 @@ html.theme-anim *, html.theme-anim *::before, html.theme-anim *::after {
 /* В Telegram шапка не прилипает к верху: у Mini App своя панель */
 html.tg .topbar { position: static; }
 html.tg .footer { padding-bottom: 32px; }
+
+/* Благодарность звёздами в Mini App */
+.donate-card { width: min(420px, 100%); margin: 0; text-align: center; }
+.donate-amounts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 16px 0 12px; }
+.donate-amounts .btn { padding: 12px 6px; }
+.donate-card .row-form input { min-width: 0; }
+.donate-card #donate-close { margin-top: 8px; }
+.img-modal .donate-card .btn { color: var(--text); border-color: var(--line); }
+.img-modal .donate-card .btn.primary { color: #fff; }
+.img-modal .donate-card { background: var(--card-solid); backdrop-filter: none; -webkit-backdrop-filter: none; }
+.img-modal .donate-card p { color: var(--muted); }
+.img-modal .donate-card .status.ok { color: var(--ok); }
+.img-modal .donate-card .status.warn { color: var(--warn); }

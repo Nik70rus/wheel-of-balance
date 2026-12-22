@@ -529,6 +529,46 @@
   });
 
   $('img-modal-close').addEventListener('click', () => { $('img-modal').hidden = true; });
+
+  // ---------- Благодарность звёздами (только в Telegram Mini App) ----------
+  const DONATE_AMOUNTS = [10, 50, 100, 250, 500, 1000];
+  function donateStatus(key, cls) {
+    $('donate-status').className = 'status ' + (cls || '');
+    $('donate-status').textContent = key ? App.t(key) : '';
+  }
+  async function donate(n) {
+    if (!(Number.isInteger(n) && n >= 1 && n <= 10000)) return donateStatus('donateBad', 'warn');
+    donateStatus('donateLoading');
+    try {
+      const res = await fetch(APP_CONFIG.BOT_SERVER_URL + '/invoice-link', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ amount: n, lang: App.lang })
+      });
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.error);
+      donateStatus('');
+      Telegram.WebApp.openInvoice(data.url, (st) => {
+        if (st === 'paid') donateStatus('donateThanks', 'ok');
+      });
+    } catch (e) {
+      console.error('Donate failed:', e);
+      donateStatus('donateFail', 'warn');
+    }
+  }
+  $('donate-amounts').innerHTML = DONATE_AMOUNTS.map((n) => `<button class="btn" type="button" data-n="${n}">⭐ ${n}</button>`).join('');
+  $('donate-amounts').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-n]');
+    if (b) donate(Number(b.dataset.n));
+  });
+  $('donate-custom-btn').addEventListener('click', () => donate(Number($('donate-custom').value)));
+  $('btn-donate').addEventListener('click', () => {
+    $('donate-custom').placeholder = App.t('donateCustomPh');
+    donateStatus('');
+    $('donate-modal').hidden = false;
+  });
+  $('donate-close').addEventListener('click', () => { $('donate-modal').hidden = true; });
+  if (window.IS_TELEGRAM && APP_CONFIG.BOT_SERVER_URL) $('btn-donate').hidden = false;
   if (window.IS_TELEGRAM) $('btn-pdf').hidden = true;
 
   $('btn-retake').addEventListener('click', () => {
