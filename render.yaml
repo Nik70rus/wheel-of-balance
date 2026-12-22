@@ -29,3 +29,5 @@ services:
         value: https://wheel-of-balance-iota.vercel.app
       - key: WEBHOOK_SECRET
         generateValue: true
+      - key: SUPPORT_CONTACT
+        sync: false

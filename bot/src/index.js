@@ -15,6 +15,10 @@ const PUBLIC_URL = (process.env.WEBHOOK_URL || process.env.RENDER_EXTERNAL_URL |
 const WEBHOOK_SECRET = process.env.WEBHOOK_SECRET ||
   (BOT_TOKEN ? crypto.createHash('sha256').update(BOT_TOKEN).digest('hex').slice(0, 32) : '');
 const PORT = Number(process.env.PORT) || 10000;
+// Контакт для вопросов по оплате звёздами (/paysupport), например @username или email
+const SUPPORT_CONTACT = process.env.SUPPORT_CONTACT || '';
+const DONATE_AMOUNTS = [10, 50, 100, 250, 500, 1000];
+const DONATE_MAX = 10000;
 
 if (!BOT_TOKEN) {
   console.error('BOT_TOKEN is not set');
@@ -32,6 +36,8 @@ const tx = (lang) => Object.assign({}, I18N[lang], TEXTS[lang]);
 // Email и возраст ждём текстом: храним, кто сейчас на этом шаге (в памяти).
 // Если сервер перезапустится, кнопка «Пропустить» всё равно довезёт результат.
 const pending = new Map();
+// Кто сейчас вводит свою сумму звёзд: chatId → язык
+const donatePending = new Map();
 
 function detectLang(ctx) {
   const code = String((ctx.from && ctx.from.language_code) || '').slice(0, 2);
@@ -53,7 +59,8 @@ function welcome(lang) {
   ['scale', 'test', 'both'].forEach((m, i) => {
     kb.text(`${i + 1}. ${t.modes[m].title} (${t.modes[m].time.replace('≈ ', '')})`, 'M:' + S.encode(S.create(lang, m)).slice(0, 2)).row();
   });
-  kb.webApp(t.miniApp, miniAppUrl(lang));
+  kb.webApp(t.miniApp, miniAppUrl(lang)).row();
+  kb.text(t.donateBtn, 'DM:' + lang);
   return { text: t.welcome, opts: { parse_mode: 'HTML', reply_markup: kb } };
 }
 
@@ -202,13 +209,15 @@ async function finish(ctx, st, save, email, age) {
   const name = [from.first_name, from.last_name].filter(Boolean).join(' ');
   await ctx.api.sendChatAction(chatId, 'upload_photo').catch(() => {});
   await ctx.api.sendPhoto(chatId, new InputFile(renderWheel(r, name), 'wheel-of-balance.png'), { caption: cap, parse_mode: 'HTML' });
-  const kb = new InlineKeyboard().text(t.again, 'R:' + st.lang).row().webApp(t.miniApp, miniAppUrl(st.lang));
+  const kb = new InlineKeyboard().text(t.again, 'R:' + st.lang).row().webApp(t.miniApp, miniAppUrl(st.lang))
+    .row().text(t.donateBtn, 'DM:' + st.lang);
   await ctx.api.sendMessage(chatId, more, { parse_mode: 'HTML', reply_markup: kb });
 }
 
 // ===== Обработчики =====
 bot.command('start', async (ctx) => {
   pending.delete(ctx.chat.id);
+  donatePending.delete(ctx.chat.id);
   const v = welcome(detectLang(ctx));
   await ctx.reply(v.text, v.opts);
 });
@@ -285,10 +294,87 @@ bot.callbackQuery(/^N:(\w+)$/, async (ctx) => {
   await finish(ctx, st, false);
 });
 
+// ===== Благодарность автору звёздами Telegram =====
+function donateMenu(lang) {
+  const t = tx(lang);
+  const kb = new InlineKeyboard();
+  DONATE_AMOUNTS.forEach((n, i) => {
+    kb.text(`⭐ ${n}`, `D:${lang}:${n}`);
+    if (i % 3 === 2) kb.row();
+  });
+  kb.text(t.donateCustom, 'DC:' + lang);
+  return { text: t.donateMenu, opts: { parse_mode: 'HTML', reply_markup: kb } };
+}
+
+async function sendDonateInvoice(ctx, lang, n) {
+  const t = tx(lang);
+  try {
+    await ctx.api.sendInvoice(ctx.chat.id, t.invoiceTitle, t.invoiceDescription, `donate:${n}`, 'XTR',
+      [{ label: t.invoiceTitle, amount: n }],
+      {
+        provider_token: '',
+        reply_markup: new InlineKeyboard().pay(t.payBtn.replace('{n}', n.toLocaleString('ru-RU')))
+      });
+  } catch (e) {
+    console.error('sendInvoice failed:', e.description || e.message);
+    await ctx.reply(t.donateError);
+  }
+}
+
+bot.command(['donate', 'stars'], async (ctx) => {
+  const v = donateMenu(detectLang(ctx));
+  await ctx.reply(v.text, v.opts);
+});
+
+bot.callbackQuery(/^DM:(ru|kk|en)$/, async (ctx) => {
+  await ctx.answerCallbackQuery();
+  const v = donateMenu(ctx.match[1]);
+  await ctx.reply(v.text, v.opts);
+});
+
+bot.callbackQuery(/^D:(ru|kk|en):(\d+)$/, async (ctx) => {
+  await ctx.answerCallbackQuery();
+  const n = Number(ctx.match[2]);
+  if (n >= 1 && n <= DONATE_MAX) await sendDonateInvoice(ctx, ctx.match[1], n);
+});
+
+bot.callbackQuery(/^DC:(ru|kk|en)$/, async (ctx) => {
+  await ctx.answerCallbackQuery();
+  donatePending.set(ctx.chat.id, ctx.match[1]);
+  await ctx.reply(tx(ctx.match[1]).donateAsk);
+});
+
+// Подтверждаем оплату (Telegram ждёт ответа не дольше 10 секунд)
+bot.on('pre_checkout_query', async (ctx) => {
+  const ok = /^donate:\d+$/.test(ctx.preCheckoutQuery.invoice_payload);
+  await ctx.answerPreCheckoutQuery(ok, ok ? undefined : { error_message: 'Invoice expired' });
+});
+
+bot.on('message:successful_payment', async (ctx) => {
+  const p = ctx.message.successful_payment;
+  // id платежа нужен для возврата через refundStarPayment
+  console.log('Stars received:', p.total_amount, 'from', ctx.from.id, 'charge', p.telegram_payment_charge_id);
+  await ctx.reply(tx(detectLang(ctx)).donateThanks.replace('{n}', p.total_amount.toLocaleString('ru-RU')));
+});
+
+bot.command('terms', (ctx) => ctx.reply(tx(detectLang(ctx)).terms));
+bot.command('paysupport', (ctx) => {
+  const t = tx(detectLang(ctx));
+  return ctx.reply(t.paysupport.replace('{contact}', SUPPORT_CONTACT || SITE_URL + '/privacy'));
+});
+
 bot.on('callback_query:data', (ctx) => ctx.answerCallbackQuery({ text: TEXTS.ru.expired }));
 
 // Ответы текстом на вопросы про email и возраст
-bot.on('message:text', async (ctx) => {
+bot.on('message:text', async (ctx, next) => {
+  if (ctx.message.text.startsWith('/')) return next();
+  const dLang = donatePending.get(ctx.chat.id);
+  if (dLang) {
+    const n = Number(ctx.message.text.replace(/[\s\u00a0,.]/g, ''));
+    if (!(Number.isInteger(n) && n >= 1 && n <= DONATE_MAX)) return ctx.reply(tx(dLang).donateBad);
+    donatePending.delete(ctx.chat.id);
+    return sendDonateInvoice(ctx, dLang, n);
+  }
   const p = pending.get(ctx.chat.id);
   if (!p) {
     const v = welcome(detectLang(ctx));
@@ -315,10 +401,20 @@ bot.catch((err) => console.error('Bot error:', err.error || err));
 
 // ===== Запуск =====
 async function setup() {
-  await bot.api.setMyCommands([{ command: 'start', description: 'Колесо баланса / Wheel of Balance' }]);
+  await bot.api.setMyCommands([
+    { command: 'start', description: 'Колесо баланса / Wheel of Balance' },
+    { command: 'donate', description: '⭐ Поблагодарить автора / Thank the author' },
+    { command: 'terms', description: 'Условия / Terms' },
+    { command: 'paysupport', description: 'Вопросы по оплате / Payment support' }
+  ]);
   await bot.api.setChatMenuButton({ menu_button: { type: 'web_app', text: '🎡 Тест', web_app: { url: miniAppUrl('ru') } } });
   for (const lang of ['kk', 'en']) {
-    await bot.api.setMyCommands([{ command: 'start', description: tx(lang).title }], { language_code: lang });
+    await bot.api.setMyCommands([
+      { command: 'start', description: tx(lang).title },
+      { command: 'donate', description: tx(lang).donateBtn },
+      { command: 'terms', description: lang === 'kk' ? 'Шарттар' : 'Terms' },
+      { command: 'paysupport', description: lang === 'kk' ? 'Төлем сұрақтары' : 'Payment support' }
+    ], { language_code: lang });
   }
   // Описание бота (экран до /start) и краткое описание (профиль): по умолчанию английское
   await bot.api.setMyDescription(TEXTS.en.botDescription);
@@ -344,7 +440,7 @@ async function main() {
     await setup().catch((e) => console.error('Setup failed:', e.message));
     await bot.api.setWebhook(`${PUBLIC_URL}/telegram`, {
       secret_token: WEBHOOK_SECRET,
-      allowed_updates: ['message', 'callback_query']
+      allowed_updates: ['message', 'callback_query', 'pre_checkout_query']
     }).then(() => console.log('Webhook set to', `${PUBLIC_URL}/telegram`))
       .catch((e) => console.error('setWebhook failed:', e.message));
   } else {
